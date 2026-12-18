@@ -1,0 +1,481 @@
+diff --git a/env/environment/base_env.py b/env/environment/base_env.py
+index bcde808..eb5ac44 100644
+--- a/env/environment/base_env.py
++++ b/env/environment/base_env.py
+@@ -200,6 +200,21 @@ class BaseEnv(gym.Env):
+         self.physics_context = sim.sim.get_physics_context()
+ 
+     def close(self):
++        # IsaacLab's backend owns the timeline STOP subscription.  Closing the
++        # timeline first dispatches that callback while the backend still has
++        # live PhysX views, which can hang or invalidate resources underneath
++        # the backend's own cleanup.  A missing backend means that this env is
++        # already closed, so leave the shared timeline and stage untouched.
++        if self.sim is None:
++            return
++
++        backend = self.sim
++        # Keep the reference on failure so callers can retry cleanup and, more
++        # importantly, do not touch shared simulator state after a failed
++        # backend close.  The backend exception intentionally propagates.
++        backend.close()
++        self.sim = None
++
+         try:
+             import omni.timeline
+ 
+@@ -209,10 +224,6 @@ class BaseEnv(gym.Env):
+         except Exception as e:
+             print("[restart] timeline stop/set failed:", e)
+ 
+-        if self.sim is not None:
+-            self.sim.close()
+-            self.sim = None
+-
+         try:
+             import omni.usd
+ 
+diff --git a/env/environment/isaac/direct_rl_env.py b/env/environment/isaac/direct_rl_env.py
+index 3c13f7a..b0e5fa6 100644
+--- a/env/environment/isaac/direct_rl_env.py
++++ b/env/environment/isaac/direct_rl_env.py
+@@ -1,7 +1,11 @@
++from collections.abc import Callable
++
+ from isaaclab.envs.direct_rl_env import DirectRLEnv
+ 
+ 
+ class CustomDirectRLEnv(DirectRLEnv):
++    post_physics_step_callback: Callable[[], None] | None = None
++
+     def sim_step(self, render: bool = True):
+         is_rendering = self.sim.has_gui() or self.sim.has_rtx_sensors()
+ 
+@@ -17,6 +21,8 @@ class CustomDirectRLEnv(DirectRLEnv):
+             ):
+                 self.sim.render()
+             self.scene.update(dt=self.physics_dt)
++            if self.post_physics_step_callback is not None:
++                self.post_physics_step_callback()
+ 
+         self.episode_length_buf += 1
+         self.common_step_counter += 1
+diff --git a/env/environment/task_env.py b/env/environment/task_env.py
+index 228ddc8..ed18761 100644
+--- a/env/environment/task_env.py
++++ b/env/environment/task_env.py
+@@ -1,3 +1,4 @@
++from contextlib import contextmanager
+ from typing import Any, List
+ 
+ from env.camera_manager.camera_manager import CameraManager
+@@ -9,6 +10,9 @@ from env.scene_manager.scene_manager import SceneManager
+ 
+ class TaskEnv(BaseEnv):
+     def __init__(self, config, app, **kwargs):
++        # Optional contact/motion sensors; tasks opt in via enable_*_monitor().
++        self.contact_monitor = None
++        self.placement_monitor = None
+         self.sim_config = config.sim
+         self.scene_config = config.scene
+         self.num_envs = self.sim_config.scene.num_envs
+@@ -60,12 +64,68 @@ class TaskEnv(BaseEnv):
+             self.device,
+         )
+ 
++    def enable_contact_monitor(self, labels, velocity_labels=(), contact_pairs=None):
++        """Track per-step contacts between ``labels`` and pre-step body states.
++
++        Call from a task ``__init__``.  The monitor is started after the scene
++        is created, re-resolved on every reset, samples every ``sim_step`` and
++        is stopped on ``close``.  Reward predicates read it via
++        ``env.contact_monitor``.  ``contact_pairs`` defaults to every pair of
++        ``labels``.  Contact-report events additionally need the objects to
++        enable contact reporting, e.g. with the ``contact_report`` override.
++        """
++        from env.scene_manager.contact_monitor import ContactMonitor
++
++        self.contact_monitor = ContactMonitor(
++            self.num_envs, labels=labels, velocity_labels=velocity_labels, contact_pairs=contact_pairs
++        )
++        return self.contact_monitor
++
++    def enable_placement_monitor(self, item_supports, min_contact_impulse=1e-5):
++        """Track fingertip grasps and item-support contacts over each action window.
++
++        Call from a task ``__init__``.  The monitor is started after the scene
++        is created, refreshed on every reset, scoped to each action through
++        ``reward_action_context``, and stopped on ``close``.  Monitored items
++        must enable contact reporting via ``SceneManager.set_physics_overrides``.
++        """
++        from env.scene_manager.placement_monitor import PlacementContactMonitor
++
++        self.placement_monitor = PlacementContactMonitor(
++            self.num_envs, item_supports=item_supports, min_contact_impulse=min_contact_impulse
++        )
++        return self.placement_monitor
++
++    @contextmanager
++    def reward_action_context(self, env_idx_list):
++        """Lifecycle hook wrapped around one policy action and its reward step."""
++        if self.placement_monitor is None:
++            yield
++            return
++        self.placement_monitor.begin_action(env_idx_list, ended_flags=getattr(self, "end_flag", None))
++        try:
++            yield
++            reward_manager = getattr(self, "reward_manager", None)
++            func_parser = getattr(reward_manager, "func_parser", None)
++            self.placement_monitor.snapshot_positions(env_idx_list, func_parser)
++        finally:
++            self.placement_monitor.end_action()
++
++    def sim_step(self, render: bool = True):
++        if self.contact_monitor is not None:
++            self.contact_monitor.capture_pre_step()
++        return super().sim_step(render=render)
++
+     def _setup_scene(self, sim):
+         self.robot_manager.initialize(sim)
+         super()._setup_scene(sim)
+ 
+     def _post_setup_scene(self, sim):
+         self.scene_manager.initialize(sim)
++        if self.contact_monitor is not None:
++            self.contact_monitor.start(sim, self.scene_manager, dt=self.dt, resolve=False)
++        if self.placement_monitor is not None:
++            self.placement_monitor.start(sim, self.scene_manager, self.robot_manager)
+         super()._post_setup_scene(sim)
+         self.camera_manager.initialize(sim)
+         self.capture_manager.initialize(sim)
+@@ -82,17 +142,29 @@ class TaskEnv(BaseEnv):
+ 
+     def reset(self, seed: Any | None = None, options: dict[str, Any] | None = None):
+         super().reset(seed=seed, options=options)
++        if self.contact_monitor is not None:
++            self.contact_monitor.invalidate()
++        if self.placement_monitor is not None:
++            self.placement_monitor.invalidate()
+         self.scene_manager.reload_scene()
+         self.robot_manager.reset()
+         for _ in range(300):
+             self.sim_step(render=False)
+         self.camera_manager.reset()
+         self.capture_manager.reset()
++        if self.contact_monitor is not None:
++            self.contact_monitor.reset()
++        if self.placement_monitor is not None:
++            self.placement_monitor.reset()
+ 
+     def step(self, meta_control_list: List[ControlSeq]):
+         self.robot_manager.control_robot(meta_control_list=meta_control_list)
+ 
+     def close(self):
++        if self.placement_monitor is not None:
++            self.placement_monitor.stop()
++        if self.contact_monitor is not None:
++            self.contact_monitor.stop()
+         self.capture_manager.destroy()
+         self.camera_manager.destroy()
+         self.robot_manager.close()
+diff --git a/env/planner_manager/curobo_planner.py b/env/planner_manager/curobo_planner.py
+index 311c075..00a1a1a 100644
+--- a/env/planner_manager/curobo_planner.py
++++ b/env/planner_manager/curobo_planner.py
+@@ -1,4 +1,6 @@
+ from copy import deepcopy
++import os
++from pathlib import Path
+ 
+ from curobo.batch_motion_planner import BatchMotionPlanner, MotionPlannerCfg
+ from curobo.inverse_kinematics import InverseKinematics, InverseKinematicsCfg
+@@ -425,6 +427,19 @@ class CuroboPlanner:
+     def _build_robot_and_scene_cfg(self, yml_data, table_height):
+         """Translate a Maniverse-style yml into v2 robot_cfg + scene_model."""
+         kinematics = deepcopy(yml_data.get("robot_cfg", {}).get("kinematics", {}))
++        # Older exported Curobo files contain absolute paths from the machine
++        # that generated the asset. Resolve a missing path relative to the
++        # robot directory that owns the loaded planner file.
++        planner_asset_root = Path(self.yml_path).resolve().parent
++        configured_asset_root = kinematics.get("asset_root_path")
++        if configured_asset_root and not os.path.isdir(configured_asset_root):
++            if planner_asset_root.is_dir():
++                kinematics["asset_root_path"] = str(planner_asset_root)
++        configured_urdf = kinematics.get("urdf_path")
++        if configured_urdf and not os.path.isfile(configured_urdf):
++            local_urdf = planner_asset_root / Path(configured_urdf).name
++            if local_urdf.is_file():
++                kinematics["urdf_path"] = str(local_urdf)
+         ee_link = kinematics.get("ee_link", None)
+         tool_frames = kinematics.get("tool_frames", None)
+         if tool_frames is None:
+diff --git a/env/robot_manager/control_manager.py b/env/robot_manager/control_manager.py
+index f7c72dd..200c438 100644
+--- a/env/robot_manager/control_manager.py
++++ b/env/robot_manager/control_manager.py
+@@ -77,6 +77,23 @@ class ControlManager:  # Control sequences for all environments
+         self.robot_manager = robot_manager
+         self.control_queue = [ControlSeq() for _ in range(self.num_envs)]  # create queue
+         self.prev_control = [dict() for _ in range(self.num_envs)]
++        self.last_commanded_gripper = [dict() for _ in range(self.num_envs)]
++
++    def get_last_commanded_gripper(self, env_idx, gripper_key):
++        """Return the last gripper command committed for an environment."""
++        return self.last_commanded_gripper[env_idx].get(gripper_key)
++
++    def _update_last_commanded_gripper(self, env_idx, control_dict):
++        for robot in self.robot_manager.robot_list:
++            if robot.ee_type != "gripper":
++                continue
++            gripper_key = self.robot_manager.process_name(robot.gripper_name)
++            gripper_control = control_dict.get(gripper_key)
++            if gripper_control is None:
++                continue
++            position = gripper_control.get("position")
++            if position is not None and len(position) > 0:
++                self.last_commanded_gripper[env_idx][gripper_key] = float(position[0])
+ 
+     def update_prev_control(self, env_idx, new_meta_ctrl: MetaControl):
+         meta_ctrl_dict = new_meta_ctrl.get_action(self.robot_manager, env_idx)
+@@ -84,6 +101,7 @@ class ControlManager:  # Control sequences for all environments
+         for key in obs_list:
+             if meta_ctrl_dict[key] is not None:
+                 self.prev_control[env_idx][key] = meta_ctrl_dict[key]
++        self._update_last_commanded_gripper(env_idx, meta_ctrl_dict)
+ 
+     def update_current_missing_ctrl_info(self, env_idx, new_meta_ctrl: MetaControl):
+         meta_ctrl_dict = new_meta_ctrl.get_action(self.robot_manager, env_idx)
+@@ -133,3 +151,4 @@ class ControlManager:  # Control sequences for all environments
+     def reset(self):  # clean all queue
+         self.control_queue = [ControlSeq() for _ in range(self.num_envs)]  # create queue
+         self.prev_control = [dict() for _ in range(self.num_envs)]
++        self.last_commanded_gripper = [dict() for _ in range(self.num_envs)]
+diff --git a/env/robot_manager/robot_class/franka.py b/env/robot_manager/robot_class/franka.py
+index f2c3cad..6385d5f 100644
+--- a/env/robot_manager/robot_class/franka.py
++++ b/env/robot_manager/robot_class/franka.py
+@@ -27,6 +27,9 @@ class Franka:
+         self.arm_joints_name = self.robot_args["arm_joints_name"]
+         self.gripper_move = self.robot_args["gripper_move"]
+         self.gripper_joints_name = self.robot_args["gripper_joints_name"]
++        self.gripper_finger_links = tuple(
++            self.robot_args.get("gripper_finger_links", ("panda_leftfinger", "panda_rightfinger"))
++        )
+         self.gripper_bias = self.robot_args["gripper_bias"]
+         self.gripper_scale = self.robot_args["gripper_scale"]
+         self.base_link = self.robot_args.get("base_link", "panda_link0")
+diff --git a/env/robot_manager/robot_class/x5.py b/env/robot_manager/robot_class/x5.py
+index 150ec29..3a4f147 100644
+--- a/env/robot_manager/robot_class/x5.py
++++ b/env/robot_manager/robot_class/x5.py
+@@ -27,6 +27,7 @@ class X5:
+         self.arm_joints_name = self.robot_args["arm_joints_name"]
+         self.gripper_move = self.robot_args["gripper_move"]
+         self.gripper_joints_name = self.robot_args["gripper_joints_name"]
++        self.gripper_finger_links = tuple(self.robot_args.get("gripper_finger_links", ("link7", "link8")))
+         self.gripper_bias = self.robot_args["gripper_bias"]
+         self.gripper_scale = self.robot_args["gripper_scale"]
+         self.base_link = self.robot_args.get("base_link", "base_link")
+diff --git a/env/scene_manager/layout_manager.py b/env/scene_manager/layout_manager.py
+index a73dedc..32468d8 100644
+--- a/env/scene_manager/layout_manager.py
++++ b/env/scene_manager/layout_manager.py
+@@ -159,14 +159,20 @@ class LayoutManager:
+                 for cat, inst_list in value.items():
+                     for inst in inst_list:
+                         cat_idx = inst.get("category_idx", None)
+-                        prim_path, inst_name = self._generate_object_paths(env_idx, cat, cat_idx, type=key.lower())
+-                        if key in ["Rigid", "Dynamic", "Garment", "Articulation", "Geometry", "Fluid"]:
+-                            if "type" in inst and inst["type"] == "cluttered":
+-                                usd_path = f"{OBJECTS_PATH}/Clutter/{cat}/{cat_idx:05d}/object.usdz"
+-                            else:
+-                                usd_path = f"{OBJECTS_PATH}/{key}/{cat}/{cat_idx:05d}/object.usdz"
+-                            if not os.path.exists(usd_path):
+-                                usd_path = f"{OBJECTS_PATH}/{key}/{cat}/{cat_idx:05d}/object.usd"
++                        if "type" in inst and inst["type"] == "cluttered":
++                            usd_path = f"{OBJECTS_PATH}/Clutter/{cat}/{cat_idx:05d}/object.usdz"
++                        else:
++                            usd_path = f"{OBJECTS_PATH}/{key}/{cat}/{cat_idx:05d}/object.usdz"
++                        if not os.path.exists(usd_path):
++                            usd_path = f"{OBJECTS_PATH}/{key}/{cat}/{cat_idx:05d}/object.usd"
++                        # Objects that persist across reloads (e.g. rigid bodies
++                        # on CUDA) keep their prim; reuse its name so layout
++                        # records keep resolving to the live scene object.
++                        reused = self._claim_persistent_object(env_idx, key.lower(), cat, cat_idx, usd_path)
++                        if reused is not None:
++                            prim_path, inst_name = reused
++                        else:
++                            prim_path, inst_name = self._generate_object_paths(env_idx, cat, cat_idx, type=key.lower())
+                         if "visual" in inst:
+                             visual_cfg = inst.get("visual")
+                             if isinstance(visual_cfg, DictConfig):
+@@ -192,6 +198,28 @@ class LayoutManager:
+                         info = load_desc_info(modeldir, cat_idx, key)
+                         if info is not None:
+                             data.update(info)
++                        # Articulation metadata carries the physical mass and
++                        # reset flags used by the simulator.  Keep explicit
++                        # values in a saved layout authoritative, while
++                        # filling omitted fields from the asset metadata so
++                        # the runtime object sees the same contract as the
++                        # evaluator and reward manager.
++                        if key == "Articulation" and isinstance(data.get("physics"), ABCMapping):
++                            physics_cfg = inst.get("physics")
++                            if isinstance(physics_cfg, ABCMapping):
++                                physics_cfg = dict(physics_cfg)
++                            else:
++                                physics_cfg = {}
++                            for field in (
++                                "mass",
++                                "fixed_base",
++                                "reset_drive",
++                            ):
++                                if (field not in physics_cfg or physics_cfg.get(field) is None) and field in data[
++                                    "physics"
++                                ]:
++                                    physics_cfg[field] = deepcopy(data["physics"][field])
++                            inst["physics"] = physics_cfg
+                         self.object_records_by_type[key].add_instance(env_idx, inst, data)
+                         self.instance_type_by_env[env_idx][inst_name] = key.lower()
+             elif key == "Room":
+@@ -273,7 +301,9 @@ class LayoutManager:
+         usd_path = os.path.join(room_dir, usd_files[0])
+         if not usd_path:
+             raise ValueError(f"env_id {env_idx} room category {cat_name} missing 'usd_path' field.")
+-        prim_path, inst_name = self._generate_object_paths(env_idx, cat_name, len(self.rooms[env_idx]), type="Rooms")
++        # Keep the prim namespace aligned with SceneManager.delete_fixture_prims,
++        # which removes the fixture at ``<env>/Room`` during a reload.
++        prim_path, inst_name = self._generate_object_paths(env_idx, cat_name, len(self.rooms[env_idx]), type="Room")
+         self.rooms[env_idx].append(inst_name)
+         self.instance_type_by_env[env_idx][inst_name] = "room"
+         if "random" in room_cfg:
+@@ -426,18 +456,28 @@ class LayoutManager:
+             return (None, None)
+         instance_type = self.instance_type_by_env[env_idx].get(inst_name, None)
+         obj = self.get_scene_object(env_idx, inst_name)
++        if obj is None:
++            return (None, None)
+         if instance_type in ["rigid", "articulation"]:
+             pos, rot, device = obj._get_object_transform()
+             if not relative:
+                 env_pos = deepcopy(self.scene_manager.env_origins[env_idx]).to(device)
+                 pos = pos + env_pos
+-            return (pos, rot)
++            if isinstance(pos, torch.Tensor):
++                pos = pos.detach().cpu().numpy()
++            if isinstance(rot, torch.Tensor):
++                rot = rot.detach().cpu().numpy()
++            return (
++                np.asarray(pos, dtype=np.float32).reshape(-1)[:3],
++                np.asarray(rot, dtype=np.float32).reshape(-1)[:4],
++            )
+         elif instance_type in ["garment", "geometry"]:
+-            state = obj.get_state(is_relative=True)
++            state = obj.get_state(is_relative=relative)
+             root_pose = state["root_pose"].detach().cpu().numpy()
+             pos = root_pose[:3]
+             rot = root_pose[3:]
+             return (pos, rot)
++        return (None, None)
+ 
+     def get_label_descriptions(self, env_idx, label=None, inst_name=None):
+         metadata = self.get_instance_metadata(env_idx=env_idx, label=label, inst_name=inst_name)
+@@ -560,7 +600,7 @@ class LayoutManager:
+                     return None
+                 if default_pos is None or default_ori is None:
+                     default_pos, default_ori = self.get_instance_pose(inst_name=obj_name, env_idx=env_idx)
+-                if base_link is not None and Path(usd_path).exists():
++                if base_link is not None and usd_path and Path(usd_path).exists():
+                     root_matrix = self.to_transformation_matrix(default_pos, default_ori)
+                     link_local_matrix = _get_link_matrix_from_usd(usd_path, base_link)
+                     ref_matrix = root_matrix @ link_local_matrix
+@@ -589,7 +629,8 @@ class LayoutManager:
+                 for obj in self.object_records_by_type[object_type].layout_records_by_env[env_idx]:
+                     check = True
+                     relative_plane = obj.get("relative_plane", None)
+-                    relative_plane = relative_plane.split("/")[0]
++                    if isinstance(relative_plane, str):
++                        relative_plane = relative_plane.split("/")[0]
+                     if not obj.get("need_check_stable", True):
+                         check = False
+                     if relative_plane is not None and relative_plane not in ["table", "ground"]:
+@@ -617,7 +658,7 @@ class LayoutManager:
+                 rot = rot.cpu().numpy().flatten()
+             return (pos, rot)
+ 
+-        def is_stable(prev_pos, prev_rot, cur_pos, cur_rot, angle=5, eps=0.04):
++        def is_stable(env_idx, prev_pos, prev_rot, cur_pos, cur_rot, angle=5, eps=0.04):
+             if rot_diff(prev_rot, cur_rot) > angle:
+                 return False
+             delta = np.abs(cur_pos - prev_pos)
+@@ -645,7 +686,9 @@ class LayoutManager:
+                     if step == 0:
+                         first_pose[env_idx][actor] = (pos, rot)
+                         continue
+-                    if not is_stable(first_pose[env_idx][actor][0], first_pose[env_idx][actor][1], pos, rot, angle=30):
++                    if not is_stable(
++                        env_idx, first_pose[env_idx][actor][0], first_pose[env_idx][actor][1], pos, rot, angle=30
++                    ):
+                         stable[env_idx].remove(actor)
+                         unstable[env_idx].append(actor)
+                     history_pose[env_idx][actor].append((pos, rot))
+@@ -656,7 +699,7 @@ class LayoutManager:
+                     for actor in list(stable[env_idx]):
+                         prev_pos, prev_rot = history_pose[env_idx][actor][maxstep - window - 1]
+                         cur_pos, cur_rot = history_pose[env_idx][actor][-1]
+-                        if not is_stable(prev_pos, prev_rot, cur_pos, cur_rot, angle=10):
++                        if not is_stable(env_idx, prev_pos, prev_rot, cur_pos, cur_rot, angle=10):
+                             stable[env_idx].remove(actor)
+                             unstable[env_idx].append(actor)
+                             unstable_envs.append(env_idx)
+@@ -822,6 +865,17 @@ class LayoutManager:
+             usd_path = os.path.join(object_dir, "object.usd")
+         return usd_path
+ 
++    def _claim_persistent_object(self, env_idx: int, type: str, cat_name: str, model_idx: int, usd_path: str):
++        """Ask the scene manager for a live object of the same asset to reuse.
++
++        Returns ``(prim_path, inst_name)`` or ``None`` when nothing can be reused
++        (for example during offline layout generation without a scene).
++        """
++        claim = getattr(getattr(self, "scene_manager", None), "claim_parked_object", None)
++        if not callable(claim):
++            return None
++        return claim(env_idx, type, cat_name, model_idx, usd_path)
++
+     def _generate_object_paths(self, env_idx: int, cat_name: str, model_idx: int, type: str) -> tuple[str, str]:
+         """Generate sequential prim path and instance name for a category.
+ 
+diff --git a/env/scene_manager/objects/fluid.py b/env/scene_manager/objects/fluid.py
+index 4d2aa3c..7ab2eab 100644
+--- a/env/scene_manager/objects/fluid.py
++++ b/env/scene_manager/objects/fluid.py
+@@ -126,6 +126,19 @@ class FluidObject:
+         cloud_points = cloud_points_base * self.visual_scale
+         fluid_rest_offset = inst_particle_system_cfg.get("fluid_rest_offset", 0.0135)
+         particleSpacing = 2.0 * fluid_rest_offset
++        particle_material_cfg = self.physics_cfg.get("particle_material", {})
++        configured_density = particle_material_cfg.get("density")
++        if configured_density is None:
++            # Accept the flat layout spelling used by older fluid metadata.
++            configured_density = self.physics_cfg.get("density")
++        try:
++            configured_density = float(configured_density)
++        except (TypeError, ValueError):
++            configured_density = 1000.0
++        if not np.isfinite(configured_density) or configured_density <= 0.0:
++            configured_density = 1000.0
++        self.particle_density = configured_density
++        self.particle_mass = configured_density * particleSpacing**3
+         self.init_particle_positions, self.init_particle_velocities = generate_particles_in_convex_mesh(
+             vertices=cloud_points, sphere_diameter=particleSpacing
+         )
+@@ -142,7 +155,7 @@ class FluidObject:
+             self_collision=True,
+             fluid=True,
+             particle_group=0,
+-            particle_mass=0.0005,
++            particle_mass=self.particle_mass,
+             density=0.0,
+         )
+ 

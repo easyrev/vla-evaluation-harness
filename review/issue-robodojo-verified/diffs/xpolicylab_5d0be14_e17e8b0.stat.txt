@@ -1,0 +1,2601 @@
+ CONTRIBUTING.md                                    |     37 +-
+ README.md                                          |     29 +-
+ README_zh.md                                       |     27 +-
+ client_server/ws/model_server.py                   |    148 +-
+ client_server/ws/protocol/client.py                |      8 +
+ model_template.py                                  |      8 +
+ policy/A1/deploy.py                                |     11 +-
+ policy/ACT/deploy.py                               |     10 +-
+ policy/ACT/detr/process_data.py                    |      4 +
+ policy/ACT/setup_eval_policy_server.sh             |      4 +-
+ policy/ACT/tests/test_action_alignment.py          |    174 +
+ policy/ACT/train.sh                                |      3 +-
+ policy/ACT/utils.py                                |     24 +-
+ policy/AHA_WAM/README.md                           |      2 +-
+ policy/AHA_WAM/debug_env_client.py                 |     56 +-
+ policy/AHA_WAM/deploy.py                           |     10 +-
+ policy/AHA_WAM/model.py                            |     65 +-
+ policy/AHA_WAM/setup_eval_env_client.sh            |      7 +-
+ policy/Abot_M0/deploy.py                           |     10 +-
+ policy/Awomo05/.gitignore                          |      1 +
+ policy/Awomo05/README.md                           |     93 +-
+ .../awomo/datasets/lerobot/utils/normalizer.py     |      3 -
+ .../awomo/awomo/datasets/robodojo/augmentation.py  |    287 +
+ .../awomo/awomo/datasets/robodojo/dataset.py       |    752 +
+ .../awomo/datasets/robodojo/fixed_budget_dense.py  |     73 +
+ .../awomo/awomo/datasets/robodojo/loader.py        |    167 +
+ .../awomo/awomo/datasets/robodojo/vlm_prompt.py    |     63 +-
+ policy/Awomo05/awomo/awomo/factory.py              |     96 +-
+ policy/Awomo05/awomo/awomo/model.py                |    171 +-
+ policy/Awomo05/awomo/awomo/model_vl.py             |     72 +-
+ .../awomo/awomo/models/backbones/action_dit.py     |      2 -
+ .../awomo/awomo/models/backbones/imagewam.py       |     73 +-
+ .../Awomo05/awomo/awomo/models/backbones/lora.py   |      2 -
+ policy/Awomo05/awomo/awomo/models/backbones/mot.py |     19 -
+ .../backbones/schedulers/scheduler_continuous.py   |     68 +-
+ policy/Awomo05/awomo/awomo/training/__init__.py    |      1 +
+ policy/Awomo05/awomo/awomo/training/builders.py    |     75 +
+ .../awomo/awomo/training/checkpoint/__init__.py    |      1 +
+ .../training/checkpoint/_backports/__init__.py     |      1 +
+ .../checkpoint/_backports/_fsspec_filesystem.py    |    141 +
+ .../_backports/consolidate_hf_safetensors.py       |    634 +
+ .../training/checkpoint/_backports/filesystem.py   |    949 +
+ .../training/checkpoint/_backports/hf_storage.py   |    377 +
+ .../training/checkpoint/_backports/hf_utils.py     |    113 +
+ .../awomo/awomo/training/checkpoint/addons.py      |    336 +
+ .../awomo/training/checkpoint/checkpointing.py     |   1485 +
+ .../training/checkpoint/conversion_mapping.py      |    131 +
+ .../awomo/awomo/training/checkpoint/inference.py   |    103 +
+ .../awomo/training/checkpoint/stateful_wrappers.py |    309 +
+ .../awomo/awomo/training/checkpoint/utils.py       |    202 +
+ .../awomo/awomo/training/config/__init__.py        |      1 +
+ .../awomo/awomo/training/config/_arg_parser.py     |     67 +
+ .../Awomo05/awomo/awomo/training/config/loader.py  |    559 +
+ .../awomo/awomo/training/distributed/__init__.py   |      1 +
+ .../awomo/awomo/training/distributed/config.py     |    152 +
+ .../awomo/awomo/training/distributed/fsdp.py       |     69 +
+ .../awomo/awomo/training/distributed/init_utils.py |    122 +
+ .../awomo/awomo/training/distributed/mesh.py       |    211 +
+ .../awomo/awomo/training/distributed/mesh_utils.py |    346 +
+ policy/Awomo05/awomo/awomo/training/ema.py         |    117 +
+ .../awomo/awomo/training/frozen_state_ema.py       |     30 +
+ .../awomo/awomo/training/garbage_collection.py     |     42 +
+ .../Awomo05/awomo/awomo/training/gradient_utils.py |    275 +
+ .../Awomo05/awomo/awomo/training/gripper_loss.py   |     22 +
+ .../awomo/awomo/training/loggers/__init__.py       |      1 +
+ .../awomo/awomo/training/loggers/log_utils.py      |    172 +
+ .../awomo/awomo/training/loggers/wandb_utils.py    |     39 +
+ policy/Awomo05/awomo/awomo/training/losses.py      |     83 +
+ policy/Awomo05/awomo/awomo/training/lr.py          |     92 +
+ .../awomo/awomo/training/model_utils/__init__.py   |      1 +
+ .../training/model_utils/hf_checkpointing_mixin.py |     46 +
+ .../awomo/awomo/training/model_utils/utils.py      |    335 +
+ .../Awomo05/awomo/awomo/training/optim/__init__.py |      1 +
+ .../awomo/awomo/training/optim/scheduler.py        |    276 +
+ policy/Awomo05/awomo/awomo/training/rng.py         |    109 +
+ policy/Awomo05/awomo/awomo/training/robodojo.py    |    221 +
+ policy/Awomo05/awomo/awomo/training/sampler.py     |     17 +
+ .../awomo/awomo/training/shared/__init__.py        |      1 +
+ .../awomo/awomo/training/shared/import_utils.py    |    383 +
+ .../awomo/awomo/training/shared/torch_patches.py   |    144 +
+ .../Awomo05/awomo/awomo/training/shared/utils.py   |     52 +
+ .../Awomo05/awomo/awomo/training/signal_handler.py |    113 +
+ .../Awomo05/awomo/awomo/training/step_scheduler.py |    217 +
+ policy/Awomo05/awomo/awomo/training/trainer.py     |   1124 +
+ .../awomo/training/transformer_utils/__init__.py   |      1 +
+ .../awomo/awomo/training/transformer_utils/mfu.py  |    205 +
+ .../awomo/awomo/training/utilities/__init__.py     |      1 +
+ .../awomo/awomo/training/utilities/flops_utils.py  |   1326 +
+ policy/Awomo05/awomo/awomo/utils/logging_config.py |     13 -
+ policy/Awomo05/awomo/flux2/autoencoder.py          |     16 +-
+ policy/Awomo05/awomo/flux2/model.py                |     25 -
+ policy/Awomo05/deploy.py                           |     13 +-
+ policy/Awomo05/deploy.yml                          |     51 +-
+ policy/Awomo05/download_weights.sh                 |     89 +-
+ policy/Awomo05/install.sh                          |     16 +-
+ policy/Awomo05/model.py                            |    744 +-
+ policy/Awomo05/process_data.sh                     |     55 +
+ policy/Awomo05/requirements.txt                    |      1 +
+ policy/Awomo05/runtime.py                          |    233 +
+ policy/Awomo05/setup_eval_env_client.sh            |      9 +
+ policy/Awomo05/setup_eval_policy_server.sh         |      4 +
+ policy/Awomo05/train.sh                            |     65 +
+ policy/Awomo05/training/README.md                  |     60 +
+ policy/Awomo05/training/configs/sft.yaml           |    413 +
+ policy/Awomo05/training/dataset_stats.json         |    202 +
+ policy/Awomo05/training/episodes.txt               |   3200 +
+ policy/Awomo05/training/prepare_data.py            |    120 +
+ policy/Awomo05/training/requirements.txt           |     25 +
+ policy/Awomo05/training/train.py                   |    123 +
+ policy/Being_H05/deploy.py                         |     10 +-
+ policy/CloudRobo_WM/.gitattributes                 |     10 +-
+ policy/CloudRobo_WM/.gitignore                     |     14 +-
+ policy/CloudRobo_WM/CHECKSUMS.json                 |   2233 +
+ policy/CloudRobo_WM/NOTICE.md                      |     13 -
+ policy/CloudRobo_WM/README.md                      |    125 +-
+ policy/CloudRobo_WM/__init__.py                    |      2 +-
+ policy/CloudRobo_WM/backbone_weights_manifest.json |     49 -
+ policy/CloudRobo_WM/common.sh                      |     38 -
+ policy/CloudRobo_WM/dataset_metadata_manifest.json |     23 -
+ policy/CloudRobo_WM/deploy.py                      |     24 +-
+ policy/CloudRobo_WM/deploy.yml                     |      5 +-
+ policy/CloudRobo_WM/download_checkpoint.py         |    365 +-
+ policy/CloudRobo_WM/download_checkpoint.sh         |      2 +-
+ policy/CloudRobo_WM/download_data.sh               |      4 +
+ policy/CloudRobo_WM/download_initialization.sh     |      4 +
+ policy/CloudRobo_WM/download_release.py            |    100 -
+ policy/CloudRobo_WM/eval.sh                        |     74 +-
+ policy/CloudRobo_WM/eval_fixed.sh                  |      4 +
+ policy/CloudRobo_WM/evaluation/SDK_BINDING.json    |      5 +
+ .../CloudRobo_WM/evaluation/cache/CHECKSUMS.json   |     16 +
+ .../evaluation/cache/evaluation_10000.json         |     80 +
+ .../evaluation/cache/inputs/clean_seen.jsonl       |   5000 +
+ .../evaluation/cache/inputs/random_unseen.jsonl    |   5000 +
+ .../evaluation/eval_policy_xpolicylab.py           |     49 +
+ policy/CloudRobo_WM/evaluation/fixed_rollout.py    |     93 +
+ policy/CloudRobo_WM/evaluation/fixed_runtime.py    |    149 +
+ policy/CloudRobo_WM/evaluation/run_fixed.py        |    184 +
+ .../task_configs/cloudrobo_wm2_clean_zero.yml      |     38 +
+ .../task_configs/cloudrobo_wm2_randomized_zero.yml |     38 +
+ .../CloudRobo_WM/evidence/PUBLIC_LOG_MANIFEST.json |   1531 +
+ policy/CloudRobo_WM/evidence/README.txt            |     27 +
+ .../evidence/runtime_validation_20261112.tar.gz    |    Bin 0 -> 143094 bytes
+ .../runtime_validation_20261112.tar.gz.sha256      |      1 +
+ .../ASSETS_VERIFIED.json                           |     34 +
+ .../runtime_validation_20261112/CPU_READY.json     |     75 +
+ .../runtime_validation_20261112/FINISHED.json      |      4 +
+ .../runtime_validation_20261112/MANIFEST.json      |    106 +
+ .../evidence/runtime_validation_20261112/README.md |      3 +
+ .../RESOURCE_ADMITTED.json                         |      6 +
+ .../SOURCE_CHECKSUMS.json                          |    865 +
+ .../runtime_validation_20261112/STARTED.json       |      5 +
+ .../runtime_validation_20261112/TESTS_PASSED.json  |     40 +
+ .../runtime_validation_20261112/VERIFIED.json      |     61 +
+ .../debug_encoded/COMMAND.json                     |     38 +
+ .../debug_encoded/EXIT.json                        |     11 +
+ .../debug_encoded/LAUNCH.json                      |      8 +
+ .../debug_encoded/official.log                     |    455 +
+ .../debug_raw/COMMAND.json                         |     38 +
+ .../debug_raw/EXIT.json                            |     11 +
+ .../debug_raw/LAUNCH.json                          |      8 +
+ .../debug_raw/official.log                         |    455 +
+ .../online_smoke/COMMAND.json                      |     38 +
+ .../online_smoke/EXIT.json                         |     11 +
+ .../online_smoke/LAUNCH.json                       |      8 +
+ .../online_smoke/OBSERVATION_CHECK.json            |     16 +
+ .../online_smoke/official.log                      |     41 +
+ .../online_smoke/official_result.txt               |      5 +
+ .../online_smoke/rgb_samples/head_camera.png       |    Bin 0 -> 51671 bytes
+ .../online_smoke/rgb_samples/left_camera.png       |    Bin 0 -> 40859 bytes
+ .../online_smoke/rgb_samples/right_camera.png      |    Bin 0 -> 29551 bytes
+ .../evidence/websocket_8898_full_logs.tar.gz       |    Bin 0 -> 2433351 bytes
+ .../websocket_8898_full_logs.tar.gz.sha256         |      1 +
+ .../PUBLIC_LOG_MANIFEST.json                       |   1531 +
+ .../evidence/INPUTS_AND_OUTCOMES.json              | 160002 ++++++++++++++++++
+ .../websocket_8898_full_logs/evidence/README.txt   |     27 +
+ .../clean_seen/adjust_bottle/_result.txt           |      5 +
+ .../clean_seen/beat_block_hammer/_result.txt       |      5 +
+ .../clean_seen/blocks_ranking_rgb/_result.txt      |      5 +
+ .../clean_seen/blocks_ranking_size/_result.txt     |      5 +
+ .../clean_seen/click_alarmclock/_result.txt        |      5 +
+ .../clean_seen/click_bell/_result.txt              |      5 +
+ .../clean_seen/dump_bin_bigbin/_result.txt         |      5 +
+ .../clean_seen/grab_roller/_result.txt             |      5 +
+ .../clean_seen/handover_block/_result.txt          |      5 +
+ .../clean_seen/handover_mic/_result.txt            |      5 +
+ .../clean_seen/hanging_mug/_result.txt             |      5 +
+ .../clean_seen/lift_pot/_result.txt                |      5 +
+ .../clean_seen/move_can_pot/_result.txt            |      5 +
+ .../clean_seen/move_pillbottle_pad/_result.txt     |      5 +
+ .../clean_seen/move_playingcard_away/_result.txt   |      5 +
+ .../clean_seen/move_stapler_pad/_result.txt        |      5 +
+ .../clean_seen/open_laptop/_result.txt             |      5 +
+ .../clean_seen/open_microwave/_result.txt          |      5 +
+ .../clean_seen/pick_diverse_bottles/_result.txt    |      5 +
+ .../clean_seen/pick_dual_bottles/_result.txt       |      5 +
+ .../clean_seen/place_a2b_left/_result.txt          |      5 +
+ .../clean_seen/place_a2b_right/_result.txt         |      5 +
+ .../clean_seen/place_bread_basket/_result.txt      |      5 +
+ .../clean_seen/place_bread_skillet/_result.txt     |      5 +
+ .../clean_seen/place_burger_fries/_result.txt      |      5 +
+ .../clean_seen/place_can_basket/_result.txt        |      5 +
+ .../clean_seen/place_cans_plasticbox/_result.txt   |      5 +
+ .../clean_seen/place_container_plate/_result.txt   |      5 +
+ .../clean_seen/place_dual_shoes/_result.txt        |      5 +
+ .../clean_seen/place_empty_cup/_result.txt         |      5 +
+ .../clean_seen/place_fan/_result.txt               |      5 +
+ .../clean_seen/place_mouse_pad/_result.txt         |      5 +
+ .../clean_seen/place_object_basket/_result.txt     |      5 +
+ .../clean_seen/place_object_scale/_result.txt      |      5 +
+ .../clean_seen/place_object_stand/_result.txt      |      5 +
+ .../clean_seen/place_phone_stand/_result.txt       |      5 +
+ .../clean_seen/place_shoe/_result.txt              |      5 +
+ .../clean_seen/press_stapler/_result.txt           |      5 +
+ .../clean_seen/put_bottles_dustbin/_result.txt     |      5 +
+ .../clean_seen/put_object_cabinet/_result.txt      |      5 +
+ .../clean_seen/rotate_qrcode/_result.txt           |      5 +
+ .../clean_seen/scan_object/_result.txt             |      5 +
+ .../clean_seen/shake_bottle/_result.txt            |      5 +
+ .../shake_bottle_horizontally/_result.txt          |      5 +
+ .../clean_seen/stack_blocks_three/_result.txt      |      5 +
+ .../clean_seen/stack_blocks_two/_result.txt        |      5 +
+ .../clean_seen/stack_bowls_three/_result.txt       |      5 +
+ .../clean_seen/stack_bowls_two/_result.txt         |      5 +
+ .../clean_seen/stamp_seal/_result.txt              |      5 +
+ .../clean_seen/turn_switch/_result.txt             |      5 +
+ .../random_unseen/adjust_bottle/_result.txt        |      5 +
+ .../random_unseen/beat_block_hammer/_result.txt    |      5 +
+ .../random_unseen/blocks_ranking_rgb/_result.txt   |      5 +
+ .../random_unseen/blocks_ranking_size/_result.txt  |      5 +
+ .../random_unseen/click_alarmclock/_result.txt     |      5 +
+ .../random_unseen/click_bell/_result.txt           |      5 +
+ .../random_unseen/dump_bin_bigbin/_result.txt      |      5 +
+ .../random_unseen/grab_roller/_result.txt          |      5 +
+ .../random_unseen/handover_block/_result.txt       |      5 +
+ .../random_unseen/handover_mic/_result.txt         |      5 +
+ .../random_unseen/hanging_mug/_result.txt          |      5 +
+ .../random_unseen/lift_pot/_result.txt             |      5 +
+ .../random_unseen/move_can_pot/_result.txt         |      5 +
+ .../random_unseen/move_pillbottle_pad/_result.txt  |      5 +
+ .../move_playingcard_away/_result.txt              |      5 +
+ .../random_unseen/move_stapler_pad/_result.txt     |      5 +
+ .../random_unseen/open_laptop/_result.txt          |      5 +
+ .../random_unseen/open_microwave/_result.txt       |      5 +
+ .../random_unseen/pick_diverse_bottles/_result.txt |      5 +
+ .../random_unseen/pick_dual_bottles/_result.txt    |      5 +
+ .../random_unseen/place_a2b_left/_result.txt       |      5 +
+ .../random_unseen/place_a2b_right/_result.txt      |      5 +
+ .../random_unseen/place_bread_basket/_result.txt   |      5 +
+ .../random_unseen/place_bread_skillet/_result.txt  |      5 +
+ .../random_unseen/place_burger_fries/_result.txt   |      5 +
+ .../random_unseen/place_can_basket/_result.txt     |      5 +
+ .../place_cans_plasticbox/_result.txt              |      5 +
+ .../place_container_plate/_result.txt              |      5 +
+ .../random_unseen/place_dual_shoes/_result.txt     |      5 +
+ .../random_unseen/place_empty_cup/_result.txt      |      5 +
+ .../random_unseen/place_fan/_result.txt            |      5 +
+ .../random_unseen/place_mouse_pad/_result.txt      |      5 +
+ .../random_unseen/place_object_basket/_result.txt  |      5 +
+ .../random_unseen/place_object_scale/_result.txt   |      5 +
+ .../random_unseen/place_object_stand/_result.txt   |      5 +
+ .../random_unseen/place_phone_stand/_result.txt    |      5 +
+ .../random_unseen/place_shoe/_result.txt           |      5 +
+ .../random_unseen/press_stapler/_result.txt        |      5 +
+ .../random_unseen/put_bottles_dustbin/_result.txt  |      5 +
+ .../random_unseen/put_object_cabinet/_result.txt   |      5 +
+ .../random_unseen/rotate_qrcode/_result.txt        |      5 +
+ .../random_unseen/scan_object/_result.txt          |      5 +
+ .../random_unseen/shake_bottle/_result.txt         |      5 +
+ .../shake_bottle_horizontally/_result.txt          |      5 +
+ .../random_unseen/stack_blocks_three/_result.txt   |      5 +
+ .../random_unseen/stack_blocks_two/_result.txt     |      5 +
+ .../random_unseen/stack_bowls_three/_result.txt    |      5 +
+ .../random_unseen/stack_bowls_two/_result.txt      |      5 +
+ .../random_unseen/stamp_seal/_result.txt           |      5 +
+ .../random_unseen/turn_switch/_result.txt          |      5 +
+ .../clean_seen/adjust_bottle.log                   |  13471 ++
+ .../clean_seen/beat_block_hammer.log               |  11960 ++
+ .../clean_seen/blocks_ranking_rgb.log              |  49734 ++++++
+ .../clean_seen/blocks_ranking_size.log             |  64951 +++++++
+ .../clean_seen/click_alarmclock.log                |   7042 +
+ .../official_task_logs/clean_seen/click_bell.log   |   6843 +
+ .../clean_seen/dump_bin_bigbin.log                 |  23953 +++
+ .../official_task_logs/clean_seen/grab_roller.log  |   9564 ++
+ .../clean_seen/handover_block.log                  |  28579 ++++
+ .../official_task_logs/clean_seen/handover_mic.log |  21625 +++
+ .../official_task_logs/clean_seen/hanging_mug.log  |  42772 +++++
+ .../official_task_logs/clean_seen/lift_pot.log     |  10893 ++
+ .../official_task_logs/clean_seen/move_can_pot.log |  15900 ++
+ .../clean_seen/move_pillbottle_pad.log             |  14750 ++
+ .../clean_seen/move_playingcard_away.log           |  11849 ++
+ .../clean_seen/move_stapler_pad.log                |  20507 +++
+ .../official_task_logs/clean_seen/open_laptop.log  |  16313 ++
+ .../clean_seen/open_microwave.log                  |  46209 +++++
+ .../clean_seen/pick_diverse_bottles.log            |  11282 ++
+ .../clean_seen/pick_dual_bottles.log               |  11277 ++
+ .../clean_seen/place_a2b_left.log                  |  15837 ++
+ .../clean_seen/place_a2b_right.log                 |  15917 ++
+ .../clean_seen/place_bread_basket.log              |  21658 +++
+ .../clean_seen/place_bread_skillet.log             |  14700 ++
+ .../clean_seen/place_burger_fries.log              |  23095 +++
+ .../clean_seen/place_can_basket.log                |  31029 ++++
+ .../clean_seen/place_cans_plasticbox.log           |  24032 +++
+ .../clean_seen/place_container_plate.log           |  14331 ++
+ .../clean_seen/place_dual_shoes.log                |  26636 +++
+ .../clean_seen/place_empty_cup.log                 |  15614 ++
+ .../official_task_logs/clean_seen/place_fan.log    |  15414 ++
+ .../clean_seen/place_mouse_pad.log                 |  19913 +++
+ .../clean_seen/place_object_basket.log             |  30586 ++++
+ .../clean_seen/place_object_scale.log              |  15153 ++
+ .../clean_seen/place_object_stand.log              |  14279 ++
+ .../clean_seen/place_phone_stand.log               |  13955 ++
+ .../official_task_logs/clean_seen/place_shoe.log   |  15832 ++
+ .../clean_seen/press_stapler.log                   |  14955 ++
+ .../clean_seen/put_bottles_dustbin.log             |  65782 +++++++
+ .../clean_seen/put_object_cabinet.log              |  33163 ++++
+ .../clean_seen/rotate_qrcode.log                   |  16457 ++
+ .../official_task_logs/clean_seen/scan_object.log  |  19054 +++
+ .../official_task_logs/clean_seen/shake_bottle.log |  11234 ++
+ .../clean_seen/shake_bottle_horizontally.log       |  10557 ++
+ .../clean_seen/stack_blocks_three.log              |  47280 ++++++
+ .../clean_seen/stack_blocks_two.log                |  30457 ++++
+ .../clean_seen/stack_bowls_three.log               |  58725 +++++++
+ .../clean_seen/stack_bowls_two.log                 |  34772 ++++
+ .../official_task_logs/clean_seen/stamp_seal.log   |  14458 ++
+ .../official_task_logs/clean_seen/turn_switch.log  |  14846 ++
+ .../random_unseen/adjust_bottle.log                |  13842 ++
+ .../random_unseen/beat_block_hammer.log            |  22969 +++
+ .../random_unseen/blocks_ranking_rgb.log           |  61880 +++++++
+ .../random_unseen/blocks_ranking_size.log          |  73762 ++++++++
+ .../random_unseen/click_alarmclock.log             |   7938 +
+ .../random_unseen/click_bell.log                   |   7888 +
+ .../random_unseen/dump_bin_bigbin.log              |  30728 ++++
+ .../random_unseen/grab_roller.log                  |   9513 ++
+ .../random_unseen/handover_block.log               |  31763 ++++
+ .../random_unseen/handover_mic.log                 |  22051 +++
+ .../random_unseen/hanging_mug.log                  |  57784 +++++++
+ .../official_task_logs/random_unseen/lift_pot.log  |  13632 ++
+ .../random_unseen/move_can_pot.log                 |  28215 +++
+ .../random_unseen/move_pillbottle_pad.log          |  19222 +++
+ .../random_unseen/move_playingcard_away.log        |  13058 ++
+ .../random_unseen/move_stapler_pad.log             |  25579 +++
+ .../random_unseen/open_laptop.log                  |  18048 ++
+ .../random_unseen/open_microwave.log               |  76502 +++++++++
+ .../random_unseen/pick_diverse_bottles.log         |  18058 ++
+ .../random_unseen/pick_dual_bottles.log            |  16901 ++
+ .../random_unseen/place_a2b_left.log               |  19932 +++
+ .../random_unseen/place_a2b_right.log              |  23378 +++
+ .../random_unseen/place_bread_basket.log           |  28100 +++
+ .../random_unseen/place_bread_skillet.log          |  23353 +++
+ .../random_unseen/place_burger_fries.log           |  24679 +++
+ .../random_unseen/place_can_basket.log             |  43342 +++++
+ .../random_unseen/place_cans_plasticbox.log        |  24547 +++
+ .../random_unseen/place_container_plate.log        |  18631 ++
+ .../random_unseen/place_dual_shoes.log             |  30272 ++++
+ .../random_unseen/place_empty_cup.log              |  23406 +++
+ .../official_task_logs/random_unseen/place_fan.log |  18685 ++
+ .../random_unseen/place_mouse_pad.log              |  20730 +++
+ .../random_unseen/place_object_basket.log          |  39086 +++++
+ .../random_unseen/place_object_scale.log           |  20584 +++
+ .../random_unseen/place_object_stand.log           |  16912 ++
+ .../random_unseen/place_phone_stand.log            |  18061 ++
+ .../random_unseen/place_shoe.log                   |  19264 +++
+ .../random_unseen/press_stapler.log                |  17964 ++
+ .../random_unseen/put_bottles_dustbin.log          | 129453 ++++++++++++++
+ .../random_unseen/put_object_cabinet.log           |  40398 +++++
+ .../random_unseen/rotate_qrcode.log                |  25124 +++
+ .../random_unseen/scan_object.log                  |  22799 +++
+ .../random_unseen/shake_bottle.log                 |  10204 ++
+ .../random_unseen/shake_bottle_horizontally.log    |  10350 ++
+ .../random_unseen/stack_blocks_three.log           |  57347 +++++++
+ .../random_unseen/stack_blocks_two.log             |  31532 ++++
+ .../random_unseen/stack_bowls_three.log            |  63524 +++++++
+ .../random_unseen/stack_bowls_two.log              |  44446 +++++
+ .../random_unseen/stamp_seal.log                   |  21588 +++
+ .../random_unseen/turn_switch.log                  |  18429 ++
+ .../clean_seen/adjust_bottle/stdout.log            |    200 +
+ .../clean_seen/beat_block_hammer/stdout.log        |    200 +
+ .../clean_seen/blocks_ranking_rgb/stdout.log       |    200 +
+ .../clean_seen/blocks_ranking_size/stdout.log      |    200 +
+ .../clean_seen/click_alarmclock/stdout.log         |    200 +
+ .../clean_seen/click_bell/stdout.log               |    200 +
+ .../clean_seen/dump_bin_bigbin/stdout.log          |    200 +
+ .../clean_seen/grab_roller/stdout.log              |    200 +
+ .../clean_seen/handover_block/stdout.log           |    200 +
+ .../clean_seen/handover_mic/stdout.log             |    200 +
+ .../clean_seen/hanging_mug/stdout.log              |    200 +
+ .../policy_servers/clean_seen/lift_pot/stdout.log  |    200 +
+ .../clean_seen/move_can_pot/stdout.log             |    200 +
+ .../clean_seen/move_pillbottle_pad/stdout.log      |    200 +
+ .../clean_seen/move_playingcard_away/stdout.log    |    200 +
+ .../clean_seen/move_stapler_pad/stdout.log         |    200 +
+ .../clean_seen/open_laptop/stdout.log              |    200 +
+ .../clean_seen/open_microwave/stdout.log           |    200 +
+ .../clean_seen/pick_diverse_bottles/stdout.log     |    200 +
+ .../clean_seen/pick_dual_bottles/stdout.log        |    200 +
+ .../clean_seen/place_a2b_left/stdout.log           |    200 +
+ .../clean_seen/place_a2b_right/stdout.log          |    200 +
+ .../clean_seen/place_bread_basket/stdout.log       |    200 +
+ .../clean_seen/place_bread_skillet/stdout.log      |    200 +
+ .../clean_seen/place_burger_fries/stdout.log       |    200 +
+ .../clean_seen/place_can_basket/stdout.log         |    200 +
+ .../clean_seen/place_cans_plasticbox/stdout.log    |    200 +
+ .../clean_seen/place_container_plate/stdout.log    |    200 +
+ .../clean_seen/place_dual_shoes/stdout.log         |    200 +
+ .../clean_seen/place_empty_cup/stdout.log          |    200 +
+ .../policy_servers/clean_seen/place_fan/stdout.log |    200 +
+ .../clean_seen/place_mouse_pad/stdout.log          |    200 +
+ .../clean_seen/place_object_basket/stdout.log      |    200 +
+ .../clean_seen/place_object_scale/stdout.log       |    200 +
+ .../clean_seen/place_object_stand/stdout.log       |    200 +
+ .../clean_seen/place_phone_stand/stdout.log        |    200 +
+ .../clean_seen/place_shoe/stdout.log               |    200 +
+ .../clean_seen/press_stapler/stdout.log            |    200 +
+ .../clean_seen/put_bottles_dustbin/stdout.log      |    200 +
+ .../clean_seen/put_object_cabinet/stdout.log       |    200 +
+ .../clean_seen/rotate_qrcode/stdout.log            |    200 +
+ .../clean_seen/scan_object/stdout.log              |    200 +
+ .../clean_seen/shake_bottle/stdout.log             |    200 +
+ .../shake_bottle_horizontally/stdout.log           |    200 +
+ .../clean_seen/stack_blocks_three/stdout.log       |    200 +
+ .../clean_seen/stack_blocks_two/stdout.log         |    200 +
+ .../clean_seen/stack_bowls_three/stdout.log        |    200 +
+ .../clean_seen/stack_bowls_two/stdout.log          |    200 +
+ .../clean_seen/stamp_seal/stdout.log               |    200 +
+ .../clean_seen/turn_switch/stdout.log              |    200 +
+ .../random_unseen/adjust_bottle/stdout.log         |    200 +
+ .../random_unseen/beat_block_hammer/stdout.log     |    200 +
+ .../random_unseen/blocks_ranking_rgb/stdout.log    |    200 +
+ .../random_unseen/blocks_ranking_size/stdout.log   |    200 +
+ .../random_unseen/click_alarmclock/stdout.log      |    200 +
+ .../random_unseen/click_bell/stdout.log            |    200 +
+ .../random_unseen/dump_bin_bigbin/stdout.log       |    200 +
+ .../random_unseen/grab_roller/stdout.log           |    200 +
+ .../random_unseen/handover_block/stdout.log        |    200 +
+ .../random_unseen/handover_mic/stdout.log          |    200 +
+ .../random_unseen/hanging_mug/stdout.log           |    200 +
+ .../random_unseen/lift_pot/stdout.log              |    200 +
+ .../random_unseen/move_can_pot/stdout.log          |    200 +
+ .../random_unseen/move_pillbottle_pad/stdout.log   |    200 +
+ .../random_unseen/move_playingcard_away/stdout.log |    200 +
+ .../random_unseen/move_stapler_pad/stdout.log      |    200 +
+ .../random_unseen/open_laptop/stdout.log           |    200 +
+ .../random_unseen/open_microwave/stdout.log        |    200 +
+ .../random_unseen/pick_diverse_bottles/stdout.log  |    200 +
+ .../random_unseen/pick_dual_bottles/stdout.log     |    200 +
+ .../random_unseen/place_a2b_left/stdout.log        |    200 +
+ .../random_unseen/place_a2b_right/stdout.log       |    200 +
+ .../random_unseen/place_bread_basket/stdout.log    |    200 +
+ .../random_unseen/place_bread_skillet/stdout.log   |    200 +
+ .../random_unseen/place_burger_fries/stdout.log    |    200 +
+ .../random_unseen/place_can_basket/stdout.log      |    200 +
+ .../random_unseen/place_cans_plasticbox/stdout.log |    200 +
+ .../random_unseen/place_container_plate/stdout.log |    200 +
+ .../random_unseen/place_dual_shoes/stdout.log      |    200 +
+ .../random_unseen/place_empty_cup/stdout.log       |    200 +
+ .../random_unseen/place_fan/stdout.log             |    200 +
+ .../random_unseen/place_mouse_pad/stdout.log       |    200 +
+ .../random_unseen/place_object_basket/stdout.log   |    200 +
+ .../random_unseen/place_object_scale/stdout.log    |    200 +
+ .../random_unseen/place_object_stand/stdout.log    |    200 +
+ .../random_unseen/place_phone_stand/stdout.log     |    200 +
+ .../random_unseen/place_shoe/stdout.log            |    200 +
+ .../random_unseen/press_stapler/stdout.log         |    200 +
+ .../random_unseen/put_bottles_dustbin/stdout.log   |    200 +
+ .../random_unseen/put_object_cabinet/stdout.log    |    200 +
+ .../random_unseen/rotate_qrcode/stdout.log         |    200 +
+ .../random_unseen/scan_object/stdout.log           |    200 +
+ .../random_unseen/shake_bottle/stdout.log          |    200 +
+ .../shake_bottle_horizontally/stdout.log           |    200 +
+ .../random_unseen/stack_blocks_three/stdout.log    |    200 +
+ .../random_unseen/stack_blocks_two/stdout.log      |    200 +
+ .../random_unseen/stack_bowls_three/stdout.log     |    200 +
+ .../random_unseen/stack_bowls_two/stdout.log       |    200 +
+ .../random_unseen/stamp_seal/stdout.log            |    200 +
+ .../random_unseen/turn_switch/stdout.log           |    200 +
+ .../results/evaluation_results.json                |    524 +
+ .../results/evaluation_results.md                  |     60 +
+ policy/CloudRobo_WM/inference_checksums.json       |     56 -
+ policy/CloudRobo_WM/initialization_manifest.json   |     11 +-
+ policy/CloudRobo_WM/install.py                     |    117 +-
+ policy/CloudRobo_WM/install.sh                     |     21 +-
+ policy/CloudRobo_WM/interface_source.json          |     21 +
+ policy/CloudRobo_WM/model.py                       |    198 +-
+ policy/CloudRobo_WM/posttrain/FILES_SHA256.json    |    570 +
+ policy/CloudRobo_WM/posttrain/FULL_TRAIN.sh        |     10 +
+ policy/CloudRobo_WM/posttrain/README.md            |    130 +
+ policy/CloudRobo_WM/posttrain/SMOKE_RESUME.sh      |      4 +
+ policy/CloudRobo_WM/posttrain/configs/data.json    |    153 +
+ .../posttrain/configs/gradient_order.json          |  11185 ++
+ .../configs/model.json                             |     40 +-
+ .../CloudRobo_WM/posttrain/configs/train_bf16.json |     59 +
+ .../posttrain/configs/train_bf16_gc.json           |     59 +
+ .../CloudRobo_WM/posttrain/configs/train_fp32.json |     59 +
+ .../posttrain/configs/train_fp32_gc.json           |     59 +
+ .../data/clean_files.txt                           |      1 +
+ .../posttrain/data/clean_index.json.gz             |    Bin 0 -> 2951568 bytes
+ .../data/contracts/original_protocols.json         |     11 +
+ .../posttrain/data/contracts/path_aliases.json     |      9 +
+ .../posttrain/data/robotwin_download_manifest.json |      1 +
+ .../data/train_stats.json                          |     20 +-
+ .../posttrain/data/training_metadata_manifest.json |     72 +
+ .../posttrain/data/training_source.json            |     27 +
+ .../posttrain/data/training_source_manifest.json   |    520 +
+ policy/CloudRobo_WM/posttrain/requirements.txt     |     13 +
+ policy/CloudRobo_WM/posttrain/runtime/launch.py    |     84 +
+ policy/CloudRobo_WM/posttrain/runtime/topology.py  |    124 +
+ .../posttrain/src/cloudrobo_wm}/__init__.py        |      0
+ .../posttrain/src/cloudrobo_wm/acceptance.py       |    131 +
+ .../posttrain/src/cloudrobo_wm/checkpoint.py       |     95 +
+ .../src/cloudrobo_wm/composite_layouts.py          |    121 +
+ .../posttrain/src/cloudrobo_wm/contracts.py        |     10 +
+ .../src/cloudrobo_wm/datasets}/__init__.py         |      0
+ .../datasets/history_light_augmentation.py         |    121 +
+ .../src/cloudrobo_wm/datasets/lerobot}/__init__.py |      0
+ .../datasets/lerobot/lerobot}/__init__.py          |      0
+ .../datasets/lerobot/lerobot/datasets}/__init__.py |      0
+ .../datasets/lerobot/processors}/__init__.py       |      0
+ .../datasets/lerobot/transforms}/__init__.py       |      0
+ .../datasets/lerobot/utils}/__init__.py            |      0
+ .../posttrain/src/cloudrobo_wm/datasets/media.py   |     47 +
+ .../cloudrobo_wm/datasets/multisource}/__init__.py |      0
+ .../cloudrobo_wm/datasets/multisource}/adapters.py |     21 +-
+ .../datasets/multisource}/auxiliary.py             |     23 +-
+ .../cloudrobo_wm/datasets/multisource}/codec.py    |      9 +-
+ .../cloudrobo_wm/datasets/multisource/curation.py  |    216 +
+ .../datasets/multisource/curation_contract.py      |     74 +
+ .../datasets/multisource/curation_report.py        |     73 +
+ .../cloudrobo_wm/datasets/multisource}/dataset.py  |     63 +-
+ .../cloudrobo_wm/datasets/multisource}/geometry.py |      1 -
+ .../cloudrobo_wm/datasets/multisource/history.py   |    103 +
+ .../datasets/multisource/image_augmentation.py     |      9 +
+ .../datasets/multisource/instruction_overlay.py    |     85 +
+ .../cloudrobo_wm/datasets/multisource/language.py  |    100 +
+ .../cloudrobo_wm/datasets/multisource/manifest.py  |    158 +
+ .../datasets/multisource/media_identity.py         |     31 +
+ .../datasets/multisource/prompt_augmentation.py    |    135 +
+ .../datasets/multisource}/required_modalities.py   |     10 +-
+ .../multisource/rich_image_augmentation.py         |     72 +
+ .../datasets/multisource/robotwin_cleanonly.py     |    153 +
+ .../multisource}/robotwin_eef_cleanonly.py         |     31 +-
+ .../datasets/multisource}/robotwin_joint14.py      |     28 +
+ .../cloudrobo_wm/datasets/multisource}/sampling.py |     28 +-
+ .../cloudrobo_wm/datasets/multisource}/schema.py   |      5 +-
+ .../cloudrobo_wm/datasets/multisource}/sidecar.py  |      3 +-
+ .../src/cloudrobo_wm/datasets/multisource/stats.py |    169 +
+ .../cloudrobo_wm/datasets/multisource}/timing.py   |      5 +-
+ .../datasets/robotwin_image_augmentation.py        |    267 +
+ .../posttrain/src/cloudrobo_wm/history_sampling.py |     22 +
+ .../posttrain/src/cloudrobo_wm/model_factory.py    |     58 +
+ .../posttrain/src/cloudrobo_wm/models}/__init__.py |      0
+ .../src/cloudrobo_wm/models/action_dit.py          |    167 +
+ .../src/cloudrobo_wm}/models/backbone.py           |     77 +-
+ .../src/cloudrobo_wm/models/cloudrobo_wm.py}       |    379 +-
+ .../src/cloudrobo_wm/models/dino_encoder.py        |    199 +
+ .../models/dual_action_initialization.py           |    144 +
+ .../cloudrobo_wm/models/dual_cooperative_action.py |    190 +
+ .../src/cloudrobo_wm/models/dual_multisource.py    |    131 +
+ .../src/cloudrobo_wm/models/flow_cloudrobo_wm.py   |    424 +
+ .../src/cloudrobo_wm/models/helpers}/__init__.py   |      0
+ .../src/cloudrobo_wm}/models/helpers/dino.py       |     17 +-
+ .../src/cloudrobo_wm}/models/helpers/gradient.py   |      0
+ .../models/helpers/joint_modalities.py}            |     16 +-
+ .../src/cloudrobo_wm/models/history_attention.py   |    222 +
+ .../src/cloudrobo_wm/models/history_multisource.py |    143 +
+ .../posttrain/src/cloudrobo_wm/models/mot.py       |    278 +
+ .../models/multisource_cloudrobo_wm.py}            |    377 +-
+ .../models/multisource_conditioning.py             |     31 +-
+ .../src/cloudrobo_wm}/models/multisource_loss.py   |      2 +-
+ .../src/cloudrobo_wm/models/perception.py          |     73 +
+ .../cloudrobo_wm/models/pointmap_contraction.py    |    165 +
+ .../src/cloudrobo_wm/models/pointmap_encoder.py    |    122 +
+ .../cloudrobo_wm/models/schedulers}/__init__.py    |      0
+ .../models/schedulers/scheduler_continuous.py      |     89 +
+ .../cloudrobo_wm/models/stage_initialization.py    |     75 +
+ .../src/cloudrobo_wm/models/wan_video_dit.py       |    412 +
+ .../src/cloudrobo_wm/models/wan_video_vae.py       |    821 +
+ .../posttrain/src/cloudrobo_wm/per_cam_compose.py  |     76 +
+ .../src/cloudrobo_wm/platform}/__init__.py         |      0
+ .../src/cloudrobo_wm/platform/ascend_runtime.py    |    371 +
+ .../posttrain/src/cloudrobo_wm/platform/backend.py |     99 +
+ .../src/cloudrobo_wm/platform/bounded_reduction.py |     81 +
+ .../src/cloudrobo_wm/platform/initialization.py    |     90 +
+ .../posttrain/src/cloudrobo_wm/platform/io.py      |     18 +
+ .../src/cloudrobo_wm/platform/ordered_zero2.py     |    169 +
+ .../posttrain/src/cloudrobo_wm/platform/resize.py  |     14 +
+ .../posttrain/src/cloudrobo_wm/platform/zero2.py   |    397 +
+ .../src/cloudrobo_wm}/pointmap_validity.py         |      0
+ .../posttrain/src/cloudrobo_wm/storage.py          |     26 +
+ .../src/cloudrobo_wm}/text_conditioning.py         |      6 +-
+ .../posttrain/src/cloudrobo_wm/training.py         |    162 +
+ .../posttrain/src/cloudrobo_wm/training_metrics.py |     99 +
+ .../posttrain/src/cloudrobo_wm/utils}/__init__.py  |      0
+ .../src/cloudrobo_wm}/utils/logging_config.py      |      6 +-
+ .../src/cloudrobo_wm/utils/pointmap_checkpoint.py  |     10 +
+ .../src/cloudrobo_wm/utils/pytorch_utils.py        |     19 +
+ .../posttrain/src/cloudrobo_wm/weights.py          |     41 +
+ .../CloudRobo_WM/posttrain/tools/prepare_data.py   |    262 +
+ policy/CloudRobo_WM/process_data.sh                |     79 +-
+ policy/CloudRobo_WM/release_manifest.json          |  34356 ----
+ policy/CloudRobo_WM/requirements.txt               |     10 +
+ .../cloudrobo-wm_robotwin_evaluation_result.md     |     66 -
+ .../cloudrobo-wm_robotwin_evaluation_result.xlsx   |    Bin 12546 -> 0 bytes
+ .../CloudRobo_WM/results/evaluation_results.json   |    524 +
+ policy/CloudRobo_WM/results/evaluation_results.md  |     60 +
+ policy/CloudRobo_WM/runtime_python.sh              |     14 +-
+ policy/CloudRobo_WM/setup_eval_env_client.sh       |     82 +-
+ policy/CloudRobo_WM/setup_eval_policy_server.sh    |     35 +-
+ policy/CloudRobo_WM/setup_fixed_eval_env_client.sh |     31 +
+ policy/CloudRobo_WM/smoke_test.sh                  |     17 +
+ .../configs/inference_contract.json                |   2498 +
+ .../configs/joint14_normalization.json             |      2 +-
+ .../source_inference/configs/kinematics/config.yml |      4 +-
+ .../kinematics/urdf/arx5_description_isaac.urdf    |   1675 +
+ .../source_inference/configs/model.json            |    129 +-
+ .../source_inference/configs/normalization.json    |      2 +-
+ .../CloudRobo_WM/source_inference/environment.yml  |     41 -
+ .../CloudRobo_WM/source_inference/pyproject.toml   |     28 -
+ .../CloudRobo_WM/source_inference/requirements.txt |     12 +
+ .../models/helpers => cloudrobo_wm}/__init__.py    |      0
+ .../source_inference/src/cloudrobo_wm/assets.py    |     28 +
+ .../src/cloudrobo_wm}/composite_layouts.py         |      9 +-
+ .../source_inference/src/cloudrobo_wm/factory.py   |     85 +
+ .../src/cloudrobo_wm/history_runtime.py            |     70 +
+ .../src/cloudrobo_wm/history_sampling.py           |     24 +
+ .../schedulers => cloudrobo_wm/models}/__init__.py |      0
+ .../src/cloudrobo_wm}/models/action_dit.py         |      8 +-
+ .../src/cloudrobo_wm/models/backbone.py            |    185 +
+ .../src/cloudrobo_wm/models/cloudrobo_wm.py        |    816 +
+ .../src/cloudrobo_wm}/models/dino_encoder.py       |     24 +-
+ .../cloudrobo_wm/models/dual_cooperative_action.py |    195 +
+ .../src/cloudrobo_wm/models/dual_multisource.py    |    126 +
+ .../src/cloudrobo_wm/models/flow_cloudrobo_wm.py   |     58 +
+ .../models/helpers}/__init__.py                    |      0
+ .../src/cloudrobo_wm}/models/helpers/dino.py       |      0
+ .../src/cloudrobo_wm/models/helpers/flex_joint.py  |     24 +
+ .../src/cloudrobo_wm/models/helpers/gradient.py    |     14 +
+ .../src/cloudrobo_wm/models/helpers/loader.py      |     22 +
+ .../models/helpers/observed_pointmap_mask.py       |     21 +
+ .../src/cloudrobo_wm/models/history_attention.py   |    258 +
+ .../src/cloudrobo_wm/models/history_multisource.py |    119 +
+ .../cloudrobo_wm/models/inference_opt}/__init__.py |      0
+ .../cloudrobo_wm/models/inference_opt/step_skip.py |     85 +
+ .../src/cloudrobo_wm}/models/mot.py                |     87 +-
+ .../models/multisource_cloudrobo_wm.py             |    242 +
+ .../models/multisource_conditioning.py             |     41 +-
+ .../cloudrobo_wm}/models/pointmap_contraction.py   |      4 +-
+ .../src/cloudrobo_wm}/models/pointmap_encoder.py   |      6 +-
+ .../cloudrobo_wm/models/schedulers}/__init__.py    |      0
+ .../models/schedulers/scheduler_continuous.py      |     17 -
+ .../src/cloudrobo_wm}/models/wan_video_dit.py      |     15 +-
+ .../models/wan_video_text_encoder.py               |      4 +
+ .../src/cloudrobo_wm/models/wan_video_vae.py       |    863 +
+ .../src/cloudrobo_wm}/per_cam_compose.py           |      0
+ .../src/cloudrobo_wm/pointmap_validity.py          |     16 +
+ .../source_inference/src/cloudrobo_wm/policy.py    |     89 +
+ .../src/cloudrobo_wm/postprocessing}/__init__.py   |      0
+ .../src/cloudrobo_wm/postprocessing/ik.py          |    159 +
+ .../postprocessing/ik_device_candidate.py          |    147 +
+ .../src/cloudrobo_wm/postprocessing/robotwin_fk.py |    290 +
+ .../{crwm => cloudrobo_wm}/processing/__init__.py  |      8 +-
+ .../src/cloudrobo_wm/processing/eef.py             |    146 +
+ .../src/cloudrobo_wm/processing/eef_geometry.py    |     42 +
+ .../src/cloudrobo_wm/processing/kinematics.py      |    256 +
+ .../src/cloudrobo_wm/processing/normalization.py   |     77 +
+ .../src/cloudrobo_wm/processing/observation.py     |     31 +
+ .../src/cloudrobo_wm/processing/timing.py          |     27 +
+ .../source_inference/src/cloudrobo_wm/runtime.py   |     67 +
+ .../src/cloudrobo_wm/runtime_flags.py              |     33 +
+ .../{crwm => cloudrobo_wm}/text_conditioning.py    |     18 +-
+ .../src/cloudrobo_wm/utils}/__init__.py            |      0
+ .../src/cloudrobo_wm/utils/logging_config.py       |      3 +
+ .../{crwm => cloudrobo_wm}/utils/pytorch_utils.py  |      0
+ .../source_inference/src/crwm/__init__.py          |     13 -
+ .../source_inference/src/crwm/acceleration.py      |    143 -
+ .../source_inference/src/crwm/assets.py            |     41 -
+ .../source_inference/src/crwm/composite_layouts.py |     63 -
+ .../source_inference/src/crwm/models/action_dit.py |     66 -
+ .../source_inference/src/crwm/models/crwm.py       |    517 -
+ .../src/crwm/models/dino_encoder.py                |    128 -
+ .../source_inference/src/crwm/models/helpers/io.py |     37 -
+ .../src/crwm/models/helpers/loader.py              |     43 -
+ .../source_inference/src/crwm/models/mot.py        |    125 -
+ .../crwm/models/schedulers/scheduler_continuous.py |     26 -
+ .../src/crwm/models/wan_video_dit.py               |    231 -
+ .../src/crwm/models/wan_video_vae.py               |    304 -
+ .../src/crwm/observation_ablation.py               |      6 -
+ .../source_inference/src/crwm/policy.py            |     94 -
+ .../source_inference/src/crwm/processing/eef.py    |    197 -
+ .../src/crwm/processing/eef_geometry.py            |     51 -
+ .../src/crwm/processing/kinematics.py              |    388 -
+ .../src/crwm/processing/normalization.py           |     94 -
+ .../src/crwm/processing/observation.py             |     34 -
+ .../source_inference/src/crwm/processing/timing.py |     29 -
+ .../source_inference/src/crwm/runtime.py           |     52 -
+ .../src/crwm/utils/logging_config.py               |      9 -
+ .../source_inference/weights/checksums.json        |     56 -
+ policy/CloudRobo_WM/source_lock.json               |     19 -
+ .../CloudRobo_WM/source_posttrain/ENVIRONMENT.md   |     11 -
+ .../source_posttrain/configs/dataset.json          |     28 -
+ .../source_posttrain/configs/training.json         |     22 -
+ .../source_posttrain/data/clean_index.json         |      1 -
+ .../source_posttrain/data/media_sha256.json        |  75005 --------
+ .../CloudRobo_WM/source_posttrain/pyproject.toml   |     12 -
+ .../source_posttrain/runtime-requirements.toml     |      7 -
+ .../source_posttrain/src/crwm/assets.py            |      9 -
+ .../source_posttrain/src/crwm/builder.py           |     41 -
+ .../source_posttrain/src/crwm/checkpoint.py        |    103 -
+ .../source_posttrain/src/crwm/data/depth_video.py  |    148 -
+ .../src/crwm/data/image_augmentation.py            |     42 -
+ .../src/crwm/data/image_transform.py               |    238 -
+ .../source_posttrain/src/crwm/data/language.py     |     11 -
+ .../source_posttrain/src/crwm/data/manifest.py     |     48 -
+ .../src/crwm/data/media_identity.py                |     28 -
+ .../src/crwm/data/robotwin_cleanonly.py            |     41 -
+ .../source_posttrain/src/crwm/data/stats.py        |     46 -
+ .../src/crwm/gradient_norm_order.py                |   1687 -
+ .../src/crwm/models/helpers/loader.py              |     13 -
+ .../crwm/models/helpers/state_dict_converters.py   |      7 -
+ .../src/crwm/models/wan_video_vae.py               |    409 -
+ .../source_posttrain/src/crwm/precheck.py          |     29 -
+ .../source_posttrain/src/crwm/tensor_layout.py     |   1678 -
+ .../source_posttrain/src/crwm/train.py             |    141 -
+ .../src/crwm/utils/optimizer_precision.py          |     12 -
+ .../src/crwm/utils/pytorch_utils.py                |     45 -
+ .../src/crwm/utils/training_metrics.py             |      7 -
+ .../source_posttrain/tools/install_dependencies.py |     58 -
+ policy/CloudRobo_WM/tools/download_data.py         |    192 +
+ .../CloudRobo_WM/tools/download_initialization.py  |     49 +
+ policy/CloudRobo_WM/tools/train_entry.py           |     54 +
+ policy/CloudRobo_WM/tools/update_checksums.py      |     23 +
+ policy/CloudRobo_WM/tools/verify_submission.py     |     55 +
+ policy/CloudRobo_WM/train.sh                       |    124 +-
+ policy/CloudRobo_WM/training_weights_manifest.json |     23 -
+ policy/CloudRobo_WM/vendored_sources.json          |    696 -
+ policy/CloudRobo_WM/weights_manifest.json          |     31 +-
+ policy/DP/deploy.py                                |     10 +-
+ policy/DP/model.py                                 |      2 +-
+ policy/DP/train.sh                                 |      3 +-
+ policy/Dexbotic_DM0/deploy.py                      |      9 +-
+ policy/Dexora_1B/deploy.py                         |     10 +-
+ policy/Discrete_Forcing/deploy.py                  |     10 +-
+ policy/DreamZero/deploy.py                         |     11 +-
+ policy/EWAM/.gitignore                             |      1 +
+ .../skills/LICENSE.openpi => EWAM/EWAM/LICENSE}    |      0
+ policy/EWAM/EWAM/configs/ewam_robodojo.yaml        |    134 +
+ policy/EWAM/EWAM/configs/ewam_robotwin.yaml        |    138 +
+ policy/EWAM/EWAM/configs/zero1.json                |     14 +
+ policy/EWAM/EWAM/data/__init__.py                  |      1 +
+ policy/EWAM/EWAM/data/dataset.py                   |    221 +
+ .../memory => EWAM/EWAM/data/robodojo}/__init__.py |      0
+ policy/EWAM/EWAM/data/robodojo/robodojo_dataset.py |    226 +
+ .../EWAM/data/robotwin2}/__init__.py               |      0
+ .../robotwin2/robotwin_agilex_dataset_dim16.py     |    581 +
+ .../tools => EWAM/EWAM/data/utils}/__init__.py     |      0
+ policy/EWAM/EWAM/data/utils/image_utils.py         |    287 +
+ policy/EWAM/EWAM/models/__init__.py                |      1 +
+ policy/EWAM/EWAM/models/action_expert.py           |    385 +
+ policy/EWAM/EWAM/models/ewam.py                    |   1199 +
+ policy/EWAM/EWAM/models/qwen3_module_wan.py        |    309 +
+ policy/EWAM/EWAM/models/wan_model_mask.py          |    325 +
+ policy/EWAM/EWAM/train/sample.py                   |    517 +
+ policy/EWAM/EWAM/train/train_ewam.py               |    857 +
+ policy/EWAM/EWAM/utils/__init__.py                 |      1 +
+ policy/EWAM/EWAM/utils/common.py                   |    211 +
+ policy/EWAM/EWAM/utils/scheduler.py                |    180 +
+ policy/EWAM/EWAM/utils/vlm_utils.py                |     50 +
+ policy/EWAM/EWAM/wan/__init__.py                   |      5 +
+ policy/EWAM/EWAM/wan/configs/__init__.py           |     39 +
+ policy/EWAM/EWAM/wan/configs/shared_config.py      |     20 +
+ policy/EWAM/EWAM/wan/configs/wan_i2v_A14B.py       |     37 +
+ policy/EWAM/EWAM/wan/configs/wan_t2v_A14B.py       |     37 +
+ policy/EWAM/EWAM/wan/configs/wan_ti2v_5B.py        |     36 +
+ policy/EWAM/EWAM/wan/distributed/__init__.py       |      1 +
+ policy/EWAM/EWAM/wan/distributed/fsdp.py           |     43 +
+ .../EWAM/EWAM/wan/distributed/sequence_parallel.py |    176 +
+ policy/EWAM/EWAM/wan/distributed/ulysses.py        |     47 +
+ policy/EWAM/EWAM/wan/distributed/util.py           |     51 +
+ policy/EWAM/EWAM/wan/image2video.py                |    431 +
+ policy/EWAM/EWAM/wan/modules/__init__.py           |     19 +
+ policy/EWAM/EWAM/wan/modules/attention.py          |    180 +
+ policy/EWAM/EWAM/wan/modules/attention_mask.py     |    211 +
+ policy/EWAM/EWAM/wan/modules/model.py              |    682 +
+ policy/EWAM/EWAM/wan/modules/model_mask.py         |    694 +
+ policy/EWAM/EWAM/wan/modules/t5.py                 |    513 +
+ policy/EWAM/EWAM/wan/modules/tokenizers.py         |     82 +
+ policy/EWAM/EWAM/wan/modules/vae2_1.py             |    663 +
+ policy/EWAM/EWAM/wan/modules/vae2_2.py             |   1041 +
+ policy/EWAM/EWAM/wan/text2video.py                 |    378 +
+ policy/EWAM/EWAM/wan/textimage2video.py            |    619 +
+ policy/EWAM/EWAM/wan/utils/__init__.py             |     12 +
+ policy/EWAM/EWAM/wan/utils/fm.py                   |    152 +
+ policy/EWAM/EWAM/wan/utils/fm_solvers.py           |    859 +
+ policy/EWAM/EWAM/wan/utils/fm_solvers_unipc.py     |    802 +
+ policy/EWAM/EWAM/wan/utils/utils.py                |    159 +
+ policy/EWAM/README.md                              |    112 +
+ policy/EWAM/__init__.py                            |      8 +
+ policy/EWAM/deploy.py                              |     57 +
+ policy/EWAM/deploy.yml                             |     60 +
+ policy/EWAM/download_checkpoints.sh                |     47 +
+ policy/EWAM/eval.sh                                |     68 +
+ policy/EWAM/install.sh                             |     11 +
+ policy/EWAM/model.py                               |    469 +
+ policy/EWAM/process_data.py                        |    275 +
+ policy/EWAM/process_data.sh                        |     24 +
+ policy/EWAM/requirements.txt                       |     24 +
+ policy/EWAM/setup_eval_env_client.sh               |     39 +
+ policy/EWAM/setup_eval_policy_server.sh            |     59 +
+ policy/EWAM/train.sh                               |    108 +
+ policy/EgoVLA/deploy.py                            |      9 +-
+ policy/EventVLA/deploy.py                          |     10 +-
+ policy/Evo_1/deploy.py                             |     10 +-
+ policy/FastWAM/deploy.py                           |     12 +-
+ policy/G05/deploy.py                               |      9 +-
+ policy/G05/model.py                                |     10 +-
+ policy/GO1/deploy.py                               |      9 +-
+ policy/GO_3_Nano_preview/.gitignore                |      4 +
+ policy/GO_3_Nano_preview/README.md                 |    231 +
+ .../PhysicalRSI => GO_3_Nano_preview}/__init__.py  |      0
+ .../GO_3_Nano_preview/assets/stats/robotwin.json   |    200 +
+ .../configs/checkpoint/action_config.json          |     33 +
+ .../configs/checkpoint/video_config.json           |     45 +
+ policy/GO_3_Nano_preview/configs/deploy.yml        |      8 +
+ policy/GO_3_Nano_preview/configs/robotwin_infer.py |    414 +
+ policy/GO_3_Nano_preview/configs/robotwin_sft.py   |    351 +
+ .../configs/robotwin_sft_ka_step.py                |    354 +
+ policy/GO_3_Nano_preview/configs/runtime.conf      |     78 +
+ policy/{ME_U0 => GO_3_Nano_preview}/deploy.py      |     10 +-
+ policy/GO_3_Nano_preview/deploy.yml                |     17 +
+ policy/GO_3_Nano_preview/eval.sh                   |     96 +
+ .../go3_nano_preview/LICENSE.forge-source          |     21 +
+ .../GO_3_Nano_preview/go3_nano_preview/__init__.py |      1 +
+ .../go3_nano_preview/backend_client.py             |    135 +
+ .../go3_nano_preview/check_checkpoint.py           |     58 +
+ .../go3_nano_preview/memory_config.py              |    119 +
+ .../go3_nano_preview/policy_core}/__init__.py      |      0
+ .../transforms/WAM_policy_infer_transforms.py      |    133 +
+ .../data/WAM_policy/transforms}/__init__.py        |      0
+ .../WAM_policy/unified_dataset/embodiment_cue.py   |     24 +
+ .../data/WAM_policy/utils/WAM_policy_camera.py     |     85 +
+ .../inferrer/WAM_policy_deploy_helpers.py          |     68 +
+ .../policy_core/inferrer/__init__.py               |      0
+ .../policy_core/inferrer/deploy_inferrer.py        |     26 +
+ .../policy_core/memory_inference.py                |    292 +
+ .../policy_core/model/WAM_policy/__init__.py       |      0
+ .../policy_core/model/WAM_policy/build_models.py   |    352 +
+ .../model/WAM_policy/ltx_models/__init__.py        |      0
+ .../ltx_models/ltx_attention_processor.py          |    456 +
+ .../transformer_ltx_multiview_action_expert.py     |    894 +
+ .../transformer_ltx_multiview_vlm_imf_v2.py        |   1227 +
+ ...sformer_ltx_multiview_vlm_imf_v2_memory_rope.py |    159 +
+ .../transformer_ltx_multiview_vlm_imf_w_cfg.py     |   1425 +
+ .../model/WAM_policy/pipeline/__init__.py          |      0
+ .../model/WAM_policy/pipeline/custom_pipeline.py   |   1196 +
+ .../scheduling_flow_match_euler_discrete_jit.py    |    115 +
+ .../WAM_policy/pipeline/va_binding_pipeline.py     |    386 +
+ .../pipeline/va_binding_pipeline_rcs_ttc.py        |    267 +
+ .../model/WAM_policy/task/WAM_policy_task_flow.py  |    543 +
+ .../model/WAM_policy/task/WAM_policy_task_model.py |    416 +
+ .../policy_core/model/WAM_policy/task/__init__.py  |      4 +
+ .../model/WAM_policy/vlm_patches/__init__.py       |      0
+ .../WAM_policy/vlm_patches/qwen3_5_interface.py    |    118 +
+ .../WAM_policy/vlm_patches/vlm_token_select.py     |     40 +
+ .../go3_nano_preview/policy_core/model/__init__.py |      0
+ .../go3_nano_preview/policy_core/msgpack_numpy.py  |     50 +
+ .../go3_nano_preview/policy_core/settings.py       |     32 +
+ .../trainer/WAM_policy_helpers/vlm_bbox_inputs.py  |    133 +
+ .../utils/WAM_policy/WAM_policy_config.py          |     90 +
+ .../policy_core/utils/WAM_policy/__init__.py       |     66 +
+ .../policy_core/utils/WAM_policy/body_embedding.py |     35 +
+ .../policy_core/utils/WAM_policy/config_utils.py   |     11 +
+ .../utils/WAM_policy/cpu_video_decoder.py          |     38 +
+ .../policy_core/utils/WAM_policy/data_utils.py     |    420 +
+ .../policy_core/utils/WAM_policy/debug_helper.py   |     88 +
+ .../policy_core/utils/WAM_policy/infer_utils.py    |    697 +
+ .../policy_core/utils/WAM_policy/memory_utils.py   |     47 +
+ .../policy_core/utils/WAM_policy/model_utils.py    |    238 +
+ .../policy_core/utils/WAM_policy/profile_utils.py  |    135 +
+ .../utils/WAM_policy/vae_normal_utils.py           |     34 +
+ .../utils/WAM_policy/video_sparse_utils.py         |    469 +
+ .../policy_core/utils/common_utils.py              |     78 +
+ .../go3_nano_preview/requirements-infer.txt        |     22 +
+ .../go3_nano_preview/requirements-train.txt        |      9 +
+ .../go3_nano_preview/runtime_paths.py              |     32 +
+ .../go3_nano_preview/serve_GO-3.py                 |    300 +
+ .../go3_nano_preview/sft/SOURCE_PROVENANCE.json    |     15 +
+ .../go3_nano_preview/sft/__init__.py               |      0
+ .../go3_nano_preview/sft/checkpoint.py             |     23 +
+ .../go3_nano_preview/sft/data}/__init__.py         |      0
+ .../sft/data/dataloader}/__init__.py               |      0
+ .../go3_nano_preview/sft/data/dataloader/worker.py |     22 +
+ .../go3_nano_preview/sft/data/snapshot_index.py    |    907 +
+ .../sft/data/transforms/WAM_policy_transforms.py   |     67 +
+ .../sft/data/transforms/__init__.py                |      2 +
+ .../sft/data/unified_dataset}/__init__.py          |      0
+ .../sft/data/unified_dataset/action_utils.py       |     66 +
+ .../sft/data/unified_dataset/base_dataset.py       |   1692 +
+ .../sft/data/unified_dataset/caption_cue_drop.py   |     93 +
+ .../sft/data/unified_dataset/data_utils.py         |    167 +
+ .../data/unified_dataset/dp_bbox_conditioning.py   |     44 +
+ .../sft/data/unified_dataset/embodiment_cue.py     |      3 +
+ .../sft/data/unified_dataset/episode_metadata.py   |    149 +
+ .../extract_step_caption_union_interval.py         |    217 +
+ .../data/unified_dataset/sampling_weight_cache.py  |     64 +
+ .../vid_pretrain_dataset_with_errors.py            |    494 +
+ .../sft/data/utils/WAM_policy_camera.py            |      1 +
+ .../go3_nano_preview/sft/data/utils/__init__.py    |      1 +
+ .../go3_nano_preview/sft/dataset.py                |     20 +
+ .../go3_nano_preview/sft/distributed.py            |     60 +
+ .../go3_nano_preview/sft/fixed_val_loss.py         |   1043 +
+ .../go3_nano_preview/sft/helpers/__init__.py       |      0
+ .../go3_nano_preview/sft/helpers/ae_judge.py       |    462 +
+ .../go3_nano_preview/sft/helpers/batch.py          |     22 +
+ .../sft/helpers/combined_cotrain.py                |    188 +
+ .../go3_nano_preview/sft/helpers/group_filter.py   |    185 +
+ .../sft/helpers/two_step_cotrain.py                |    611 +
+ .../go3_nano_preview/sft/jvp_math.py               |    777 +
+ .../go3_nano_preview/sft/launch.py                 |    127 +
+ .../GO_3_Nano_preview/go3_nano_preview/sft/loss.py |     45 +
+ .../go3_nano_preview/sft/meanflow.py               |    128 +
+ .../go3_nano_preview/sft/objectives.py             |    153 +
+ .../go3_nano_preview/sft/paths.py                  |     79 +
+ .../go3_nano_preview/sft/prepare_data.py           |    110 +
+ .../go3_nano_preview/sft/sampler.py                |     79 +
+ .../go3_nano_preview/sft/task_model.py             |    933 +
+ .../go3_nano_preview/sft/train.py                  |    291 +
+ .../go3_nano_preview/sft/video_loss.py             |     69 +
+ .../GO_3_Nano_preview/go3_nano_preview/sft/vlm.py  |     65 +
+ .../go3_nano_preview/ttc_config.py                 |     68 +
+ policy/GO_3_Nano_preview/install.sh                |     13 +
+ policy/GO_3_Nano_preview/model.py                  |    112 +
+ policy/GO_3_Nano_preview/process_data.sh           |     23 +
+ policy/GO_3_Nano_preview/setup_eval_env_client.sh  |     43 +
+ .../GO_3_Nano_preview/setup_eval_policy_server.sh  |     57 +
+ policy/GO_3_Nano_preview/tools/policy_env.sh       |     15 +
+ policy/GO_3_Nano_preview/tools/privacy_scan.py     |     35 +
+ policy/GO_3_Nano_preview/train.sh                  |     28 +
+ .../recipes/match_and_pick_from_conveyor.md        |      4 -
+ policy/GR00T_N17/deploy.py                         |     10 +-
+ policy/GalaxeaVLA/deploy.py                        |     10 +-
+ policy/GigaWorldPolicy/deploy.py                   |      8 +-
+ policy/HWM_CogWAM/deploy.py                        |      6 +-
+ policy/HWM_CogWAM/setup_eval_policy_server.sh      |      6 +-
+ policy/H_RDT/deploy.py                             |     10 +-
+ policy/Hy_Embodied_05_VLA/deploy.py                |     10 +-
+ policy/InternVLA_A1/deploy.py                      |     10 +-
+ policy/InternVLA_A1_5/deploy.py                    |     10 +-
+ policy/InternW0_delta/deploy.py                    |     10 +-
+ policy/JoyAI_VL/.gitattributes                     |      2 +
+ policy/JoyAI_VL/.gitignore                         |     29 +
+ policy/JoyAI_VL/COMMIT                             |      1 +
+ policy/JoyAI_VL/LICENSE                            |    202 +
+ policy/JoyAI_VL/NOTICE                             |     18 +
+ policy/JoyAI_VL/README.md                          |    135 +
+ policy/JoyAI_VL/THIRD_PARTY_NOTICES.md             |     27 +
+ policy/JoyAI_VL/__init__.py                        |      0
+ policy/JoyAI_VL/agent/api/Dockerfile               |      8 +
+ policy/JoyAI_VL/agent/api/build.sh                 |      9 +
+ policy/JoyAI_VL/agent/api/egress_proxy.py          |    141 +
+ .../JoyAI_VL/agent/api/prompts/robodojo/system.md  |    124 +
+ policy/JoyAI_VL/agent/api/run_agent.sh             |     89 +
+ policy/JoyAI_VL/agent/api/run_policy.py            |    294 +
+ policy/JoyAI_VL/agent/build_docs.sh                |      6 +
+ policy/JoyAI_VL/agent/camera_model.json            |    156 +
+ policy/JoyAI_VL/agent/frame.png                    |    Bin 0 -> 16528 bytes
+ policy/JoyAI_VL/config.env.example                 |     29 +
+ policy/JoyAI_VL/configs/model_api.example.json     |     16 +
+ policy/JoyAI_VL/deploy.py                          |     75 +
+ policy/JoyAI_VL/deploy.yml                         |     17 +
+ policy/JoyAI_VL/docs/agent_submission.md           |     35 +
+ policy/JoyAI_VL/docs/development.md                |     51 +
+ policy/JoyAI_VL/docs/evaluation.md                 |     84 +
+ policy/JoyAI_VL/docs/installation.md               |    106 +
+ policy/JoyAI_VL/docs/integration.md                |     53 +
+ policy/JoyAI_VL/docs/reproducibility.md            |     36 +
+ policy/JoyAI_VL/docs/validation.md                 |     98 +
+ policy/JoyAI_VL/docs/validation/cpu.log            |     27 +
+ policy/JoyAI_VL/docs/validation/encoded.log        |    286 +
+ policy/JoyAI_VL/docs/validation/model-api.log      |     40 +
+ policy/JoyAI_VL/docs/validation/plain.log          |    286 +
+ policy/JoyAI_VL/docs/validation/results.json       |    183 +
+ policy/JoyAI_VL/docs/validation/sam3.log           |     66 +
+ policy/JoyAI_VL/eval.sh                            |     68 +
+ policy/JoyAI_VL/install.sh                         |     16 +
+ policy/JoyAI_VL/library/README.md                  |    138 +
+ .../library/boundary_candidates/interface.md       |     17 +
+ .../JoyAI_VL/library/boundary_candidates/tool.py   |     96 +
+ .../JoyAI_VL/library/bounded_rotate/interface.md   |     16 +
+ .../library/bounded_rotate/rotation_steps.py       |     41 +
+ policy/JoyAI_VL/library/bounded_rotate/tool.py     |    116 +
+ policy/JoyAI_VL/library/guarded_grasp/interface.md |     29 +
+ policy/JoyAI_VL/library/guarded_grasp/tool.py      |    234 +
+ policy/JoyAI_VL/library/guarded_press/interface.md |     21 +
+ policy/JoyAI_VL/library/guarded_press/tool.py      |    152 +
+ policy/JoyAI_VL/library/rgb_point/auto_surface.py  |    116 +
+ policy/JoyAI_VL/library/rgb_point/interface.md     |     24 +
+ policy/JoyAI_VL/library/rgb_point/silhouette.py    |    137 +
+ policy/JoyAI_VL/library/rgb_point/tool.py          |    125 +
+ policy/JoyAI_VL/library/rgb_quad/interface.md      |     20 +
+ policy/JoyAI_VL/library/rgb_quad/rgb_measure.py    |    654 +
+ policy/JoyAI_VL/library/rgb_quad/tool.py           |    164 +
+ policy/JoyAI_VL/library/rim_geometry/interface.md  |     16 +
+ policy/JoyAI_VL/library/rim_geometry/tool.py       |    190 +
+ policy/JoyAI_VL/library/timed_pick/interface.md    |     19 +
+ policy/JoyAI_VL/library/timed_pick/tool.py         |    272 +
+ policy/JoyAI_VL/licenses/RoboDojo-LICENSE          |     21 +
+ policy/JoyAI_VL/metadata/integration_manifest.json |    679 +
+ policy/JoyAI_VL/metadata/release_manifest.json     |    135 +
+ policy/JoyAI_VL/metadata/runtime_reference.json    |     70 +
+ policy/JoyAI_VL/metadata/source_manifest.json      |    614 +
+ policy/JoyAI_VL/metadata/variant_manifest.json     |   1245 +
+ policy/JoyAI_VL/model.py                           |     18 +
+ policy/JoyAI_VL/profiles/generic/enabled_tools.txt |     11 +
+ policy/JoyAI_VL/roboshell.sh                       |     18 +
+ policy/JoyAI_VL/roboshell/__init__.py              |      0
+ policy/JoyAI_VL/roboshell/client/__init__.py       |      0
+ policy/JoyAI_VL/roboshell/client/kernel.py         |    125 +
+ policy/JoyAI_VL/roboshell/client/robo.py           |    269 +
+ policy/JoyAI_VL/roboshell/client/robolib.py        |    383 +
+ policy/JoyAI_VL/roboshell/client/robot15.py        |     36 +
+ policy/JoyAI_VL/roboshell/contract/__init__.py     |      0
+ policy/JoyAI_VL/roboshell/contract/v0.py           |     48 +
+ policy/JoyAI_VL/roboshell/docs.py                  |     36 +
+ policy/JoyAI_VL/roboshell/image_transport.py       |     29 +
+ policy/JoyAI_VL/roboshell/server/__init__.py       |      0
+ policy/JoyAI_VL/roboshell/server/bridge.py         |    432 +
+ policy/JoyAI_VL/roboshell/server/core.py           |    771 +
+ policy/JoyAI_VL/roboshell/server/geometry.py       |     46 +
+ policy/JoyAI_VL/roboshell/server/http_api.py       |     96 +
+ policy/JoyAI_VL/roboshell/server/motion.py         |    135 +
+ policy/JoyAI_VL/roboshell/server/robot15.py        |    155 +
+ policy/JoyAI_VL/roboshell/server/tools.py          |    172 +
+ policy/JoyAI_VL/roboshell/task_card.py             |     29 +
+ policy/JoyAI_VL/scripts/install_policy_deps.sh     |     13 +
+ policy/JoyAI_VL/scripts/sim_env.sh                 |     20 +
+ policy/JoyAI_VL/services/sam3_server.py            |    812 +
+ policy/JoyAI_VL/setup_eval_env_client.sh           |     50 +
+ policy/JoyAI_VL/setup_eval_policy_server.sh        |     36 +
+ policy/JoyAI_VL/tests/mock_model_api.py            |     29 +
+ policy/JoyAI_VL/tests/test_agent_context.py        |    102 +
+ policy/JoyAI_VL/tests/test_egress_proxy.py         |    123 +
+ policy/JoyAI_VL/tests/test_image_transport.py      |    107 +
+ policy/JoyAI_VL/tests/test_release.py              |    237 +
+ policy/JoyAI_VL/tests/test_runtime_startup.py      |     83 +
+ policy/JoyAI_VL/tests/test_xpolicylab_boundary.py  |     93 +
+ policy/JoyAI_VL/tools/configure.py                 |    126 +
+ policy/JoyAI_VL/tools/evaluate.py                  |     46 +
+ policy/JoyAI_VL/tools/install_policy.py            |     41 +
+ policy/JoyAI_VL/tools/scene/interface.md           |     60 +
+ policy/JoyAI_VL/tools/scene/tool.py                |   1652 +
+ policy/JoyAI_VL/tools/table_plane/interface.md     |      4 +
+ policy/JoyAI_VL/tools/table_plane/tool.py          |    324 +
+ policy/JoyAI_VL/tools/verify_release.py            |     99 +
+ policy/{ME_U0 => JoyAI_VL/vendor/robot15}/LICENSE  |      0
+ policy/JoyAI_VL/vendor/robot15/NOTICE              |     91 +
+ .../vendor/robot15/hexashell/assets/X5A.urdf       |     93 +
+ .../robot15/hexashell/assets/robot_model.npz       |    Bin 0 -> 488505 bytes
+ policy/JoyAI_VL/vendor/robot15/hexashell/errors.py |     17 +
+ .../JoyAI_VL/vendor/robot15/hexashell/geometry.py  |    154 +
+ .../vendor/robot15/hexashell/motion/__init__.py    |      0
+ .../vendor/robot15/hexashell/motion/chain.py       |    185 +
+ .../vendor/robot15/hexashell/motion/driver.py      |   1256 +
+ .../JoyAI_VL/vendor/robot15/hexashell/motion/ik.py |    398 +
+ .../vendor/robot15/hexashell/robot/__init__.py     |      0
+ .../vendor/robot15/hexashell/robot/host.py         |    354 +
+ .../vendor/robot15/hexashell/robot/proxy.py        |    158 +
+ .../vendor/robot15/hexashell/robot/results.py      |    524 +
+ policy/JoyAI_VL/vendor/robot15/hexashell/state.py  |     99 +
+ .../vendor/robot15/hexashell/vision/__init__.py    |      0
+ .../vendor/robot15/hexashell/vision/cameras.py     |    177 +
+ .../vendor/robot15/hexashell/vision/hull.py        |   1213 +
+ .../vendor/robot15/hexashell/vision/matching.py    |    227 +
+ .../vendor/robot15/hexashell/vision/overlay.py     |    203 +
+ .../vendor/robot15/hexashell/vision/robotmask.py   |    575 +
+ .../vendor/robot15/hexashell/vision/sam3_client.py |     98 +
+ .../vendor/robot15/hexashell/vision/scene.py       |   1390 +
+ .../vendor/robot15/hexashell/vision/spots.py       |    314 +
+ policy/JoyAI_VL/vendor/robot15/hexashell/world.py  |    131 +
+ .../vendor/robot15/services/sam3_server.py         |    552 +
+ policy/KinRT/deploy.py                             |     10 +-
+ policy/LDA_1B/deploy.py                            |     10 +-
+ policy/Liber_0_lite/deploy.py                      |     10 +-
+ policy/Liber_0_preview/deploy.py                   |     10 +-
+ policy/LingBot_VA/deploy.py                        |      4 +
+ policy/LingBot_VLA/deploy.py                       |     10 +-
+ policy/ME_Brain_1/README.md                        |      2 +-
+ policy/ME_Brain_1/deploy.yml                       |      2 +-
+ policy/ME_Dex_1_0/deploy.py                        |      4 +
+ policy/MM_ABC/debug_mobile_client.py               |      4 +-
+ policy/MM_ABC/deploy.py                            |     10 +-
+ policy/MWA_Phoenix/.gitignore                      |      9 +
+ policy/MWA_Phoenix/LICENSE                         |     24 +
+ policy/MWA_Phoenix/NOTICE                          |     19 +
+ policy/MWA_Phoenix/README.md                       |     71 +
+ policy/MWA_Phoenix/__init__.py                     |      1 +
+ policy/MWA_Phoenix/deploy.py                       |     57 +
+ policy/MWA_Phoenix/deploy.yml                      |     18 +
+ policy/MWA_Phoenix/download_checkpoint.sh          |      4 +
+ policy/MWA_Phoenix/eval.sh                         |     68 +
+ policy/MWA_Phoenix/install.sh                      |     10 +
+ policy/MWA_Phoenix/model.py                        |    126 +
+ policy/MWA_Phoenix/process_data.sh                 |      5 +
+ policy/MWA_Phoenix/runtime/LICENSE                 |     24 +
+ policy/MWA_Phoenix/runtime/LICENSES/Apache-2.0.txt |    202 +
+ .../runtime/LICENSES/FastWAM-encoder-LICENSE       |     24 +
+ policy/MWA_Phoenix/runtime/LICENSES/PyTorch3D.txt  |     30 +
+ policy/MWA_Phoenix/runtime/NOTICE                  |     19 +
+ policy/MWA_Phoenix/runtime/README.md               |      5 +
+ policy/MWA_Phoenix/runtime/__init__.py             |      1 +
+ .../MWA_Phoenix/runtime/assets/stats/robotwin.json |   3396 +
+ policy/MWA_Phoenix/runtime/checkpoints.py          |    155 +
+ .../MWA_Phoenix/runtime/configs/data/robotwin.yaml |    192 +
+ .../data/robotwin_joint96_online_robot37.yaml      |     44 +
+ .../embodiment_registry/local_robot11_v1.json      |     28 +
+ .../local_robot37_arm18_capacity28_v1.json         |    185 +
+ .../robocasa_gr1_delta80_slot18_v1.json            |    186 +
+ .../configs/inference/mwa_phoenix_robotwin.yaml    |    264 +
+ policy/MWA_Phoenix/runtime/configs/model/wam.yaml  |     99 +
+ .../runtime/configs/task/joint96_model_base.yaml   |    122 +
+ .../configs/task/joint96_posttrain_base.yaml       |     24 +
+ .../runtime/configs/task/robotwin_posttrain.yaml   |     51 +
+ policy/MWA_Phoenix/runtime/configs/train.yaml      |     58 +
+ policy/MWA_Phoenix/runtime/eval/__init__.py        |      1 +
+ .../MWA_Phoenix/runtime/eval/robotwin/__init__.py  |      1 +
+ policy/MWA_Phoenix/runtime/eval/robotwin/config.py |     29 +
+ .../eval/robotwin/current_visual_adapter.py        |     80 +
+ .../eval/robotwin/joint96_robot37_policy.py        |    245 +
+ policy/MWA_Phoenix/runtime/eval/robotwin/policy.py |   1104 +
+ .../runtime/eval/shared_policy_server/__init__.py  |     27 +
+ .../runtime/eval/shared_policy_server/core.py      |    675 +
+ policy/MWA_Phoenix/runtime/loader.py               |     55 +
+ policy/MWA_Phoenix/runtime/pyproject.toml          |     58 +
+ .../accelerate_joint96_posttrain_zero1.yaml        |     13 +
+ .../ds_configs/ds_joint96_posttrain_zero1.json     |     16 +
+ policy/MWA_Phoenix/runtime/scripts/train.py        |     47 +
+ policy/MWA_Phoenix/runtime/source_manifest.json    |    375 +
+ policy/MWA_Phoenix/runtime/src/wam/__init__.py     |      1 +
+ .../MWA_Phoenix/runtime/src/wam/cache/__init__.py  |     67 +
+ .../MWA_Phoenix/runtime/src/wam/cache/_format.py   |     17 +
+ .../MWA_Phoenix/runtime/src/wam/cache/binding.py   |    376 +
+ policy/MWA_Phoenix/runtime/src/wam/cache/codec.py  |     12 +
+ policy/MWA_Phoenix/runtime/src/wam/cache/config.py |    190 +
+ .../MWA_Phoenix/runtime/src/wam/cache/contracts.py |    475 +
+ policy/MWA_Phoenix/runtime/src/wam/cache/errors.py |      2 +
+ policy/MWA_Phoenix/runtime/src/wam/cache/fields.py |    172 +
+ .../runtime/src/wam/cache/fingerprint.py           |    352 +
+ .../MWA_Phoenix/runtime/src/wam/cache/manager.py   |    421 +
+ .../runtime/src/wam/cache/repository.py            |    688 +
+ .../runtime/src/wam/cache/tensor_shard.py          |   1054 +
+ .../runtime/src/wam/cache/vae_generation.py        |   1030 +
+ .../runtime/src/wam/cache/vae_latent.py            |    638 +
+ .../runtime/src/wam/cache/vlm_latent.py            |    283 +
+ .../runtime/src/wam/datasets/__init__.py           |      0
+ .../runtime/src/wam/datasets}/dataset_utils.py     |      0
+ .../runtime/src/wam/datasets/distillation_cache.py |    159 +
+ .../src/wam/datasets/distillation_dataset.py       |    123 +
+ .../src/wam/datasets/interndata_multiview.py       |    157 +
+ .../src/wam/datasets/joint96_cache_contracts.py    |     33 +
+ .../runtime/src/wam/datasets/joint96_posttrain.py  |    136 +
+ .../wam/datasets/lerobot/base_lerobot_dataset.py   |    788 +
+ .../runtime/src/wam/datasets/lerobot/constants.py  |     54 +
+ .../src/wam/datasets/lerobot/domain_aug_dataset.py |     97 +
+ .../lerobot/lerobot/datasets/compute_stats.py      |    179 +
+ .../wam/datasets/lerobot/lerobot/datasets/utils.py |    901 +
+ .../lerobot/lerobot/datasets/video_utils.py        |    566 +
+ .../datasets/lerobot/lerobot/lerobot_dataset.py    |   1496 +
+ .../datasets/lerobot/processors/base_processor.py  |    263 +
+ .../datasets/lerobot/processors/wam_processor.py   |    386 +
+ .../wam/datasets/lerobot/robot_video_dataset.py    |   1252 +
+ .../lerobot/transforms/action_state_merger.py      |    163 +
+ .../wam/datasets/lerobot/transforms/ebench_80d.py  |    201 +
+ .../src/wam/datasets/lerobot/transforms/image.py   |     25 +
+ .../src/wam/datasets/lerobot/transforms/libero.py  |     98 +
+ .../wam/datasets/lerobot/transforms/libero_ab.py   |     94 +
+ .../datasets/lerobot/transforms/libero_flu_bi.py   |     74 +
+ .../src/wam/datasets/lerobot/transforms/misc.py    |     20 +
+ .../datasets/lerobot/transforms/relative_action.py |    104 +
+ .../wam/datasets/lerobot/transforms/rotation.py    |    131 +
+ .../src/wam/datasets/lerobot/utils/normalizer.py   |    365 +
+ .../src/wam/datasets/lerobot/utils/rotation.py     |    656 +
+ .../src/wam/datasets/libero_joint96_cache.py       |    199 +
+ .../src/wam/datasets/libero_stvae_rebind.py        |     46 +
+ .../runtime/src/wam/datasets/multiview_plan.py     |    328 +
+ .../runtime/src/wam/datasets/robocasa_abs47.py     |     62 +
+ .../runtime/src/wam/datasets/robocasa_delta.py     |    147 +
+ .../src/wam/datasets/robocasa_delta80_slot18.py    |     12 +
+ .../runtime/src/wam/datasets/robocasa_posttrain.py |    274 +
+ .../runtime/src/wam/datasets/robocasa_rotations.py |     40 +
+ .../src/wam/datasets/robocasa_visual_cache.py      |    432 +
+ .../src/wam/datasets/robodojo_real_joint96.py      |    190 +
+ .../src/wam/datasets/robot37_rgb_variants.py       |    110 +
+ .../src/wam/datasets/robotwin_joint96_io.py        |     48 +
+ .../src/wam/datasets/robotwin_joint96_robot37.py   |     58 +
+ .../runtime/src/wam/datasets/soft_prompt.py        |     49 +
+ .../src/wam/datasets/text_embedding_cache.py       |    166 +
+ .../MWA_Phoenix/runtime/src/wam/datasets/urdf.py   |     68 +
+ .../runtime/src/wam/embodiment_registry.py         |     83 +
+ .../runtime/src/wam/inference/__init__.py          |      6 +
+ .../runtime/src/wam/inference/frame_joint.py       |    448 +
+ .../src/wam/inference/online_action_policy.py      |    895 +
+ .../runtime/src/wam/inference/qwen_vl_cache.py     |     53 +
+ .../MWA_Phoenix/runtime/src/wam/memory_history.py  |     36 +
+ .../MWA_Phoenix/runtime/src/wam/model/__init__.py  |      6 +
+ .../runtime/src/wam/model/backbones/__init__.py    |      1 +
+ .../src/wam/model/backbones/wan22/__init__.py      |      1 +
+ .../wam/model/backbones/wan22/helpers/__init__.py  |     15 +
+ .../wam/model/backbones/wan22/helpers/gradient.py  |     25 +
+ .../src/wam/model/backbones/wan22/helpers/io.py    |    220 +
+ .../model/backbones/wan22/helpers/joint96_init.py  |     35 +
+ .../wam/model/backbones/wan22/helpers/loader.py    |    238 +
+ .../wan22/helpers/state_dict_converters.py         |     90 +
+ .../wan22/schedulers/scheduler_continuous.py       |    120 +
+ .../wam/model/backbones/wan22/view_conditioning.py |    207 +
+ .../src/wam/model/backbones/wan22/wan_video_dit.py |    987 +
+ .../backbones/wan22/wan_video_text_encoder.py      |    342 +
+ .../src/wam/model/backbones/wan22/wan_video_vae.py |   1387 +
+ .../MWA_Phoenix/runtime/src/wam/model/factory.py   |    293 +
+ .../runtime/src/wam/model/modules/__init__.py      |      1 +
+ .../src/wam/model/modules/codecs/__init__.py       |      3 +
+ .../model/modules/codecs/dino_stvae/__init__.py    |      1 +
+ .../dino_stvae/online_dinov3_distilled_encoder.py  |    387 +
+ .../dino_stvae/online_dinov3_stvae_encoder.py      |    155 +
+ .../model/modules/codecs/dino_stvae/provenance.py  |     31 +
+ .../wam/model/modules/codecs/dino_stvae/stvae.py   |    335 +
+ .../model/modules/codecs/joint_visual_encoder.py   |    160 +
+ .../runtime/src/wam/model/modules/codecs/utils.py  |     97 +
+ .../wam/model/modules/codecs/video_latent_codec.py |    586 +
+ .../src/wam/model/modules/conditioning/__init__.py |      1 +
+ .../modules/conditioning/embodiment_prompt.py      |     67 +
+ .../model/modules/conditioning/frame_attention.py  |     86 +
+ .../model/modules/conditioning/input_builder.py    |    781 +
+ .../wam/model/modules/conditioning/video_rope.py   |     59 +
+ .../src/wam/model/modules/distillation/__init__.py |      3 +
+ .../model/modules/distillation/query_decoder.py    |    106 +
+ .../wam/model/modules/distillation/track_bridge.py |    163 +
+ .../src/wam/model/modules/experts/__init__.py      |      3 +
+ .../src/wam/model/modules/experts/action_dit.py    |    496 +
+ .../src/wam/model/modules/memory/__init__.py       |      3 +
+ .../wam/model/modules/memory/proprio_encoder.py    |     93 +
+ .../runtime/src/wam/model/modules/mot/__init__.py  |      3 +
+ .../runtime/src/wam/model/modules/mot/compile.py   |    555 +
+ .../runtime/src/wam/model/modules/mot/kv_cache.py  |    337 +
+ .../model/modules/mot/mixture_of_transformers.py   |    893 +
+ .../wam/model/modules/understanding/__init__.py    |      3 +
+ .../model/modules/understanding/qwen_vl_encoder.py |    820 +
+ .../modules/understanding/sequence_conditioning.py |    221 +
+ policy/MWA_Phoenix/runtime/src/wam/model/types.py  |     21 +
+ .../runtime/src/wam/model/world_action_model.py    |    378 +
+ .../runtime/src/wam/posttrain/__init__.py          |      1 +
+ .../runtime/src/wam/posttrain/eval_contract.py     |     53 +
+ .../MWA_Phoenix/runtime/src/wam/posttrain/guard.py |     58 +
+ .../runtime/src/wam/posttrain/robocasa_paths.py    |     49 +
+ .../MWA_Phoenix/runtime/src/wam/robocasa_seeds.py  |     37 +
+ policy/MWA_Phoenix/runtime/src/wam/runtime.py      |    165 +
+ .../runtime/src/wam/third_party/__init__.py        |      1 +
+ .../wam/third_party/dino_runtime/STARVLA-LICENSE   |     24 +
+ .../third_party/dino_runtime/dinov3/.source-commit |      1 +
+ .../wam/third_party/dino_runtime/dinov3/LICENSE.md |     66 +
+ .../dino_runtime/dinov3/dinov3/__init__.py         |      6 +
+ .../dinov3/dinov3/checkpointer/__init__.py         |     18 +
+ .../dinov3/dinov3/checkpointer/checkpointer.py     |    352 +
+ .../dino_runtime/dinov3/dinov3/configs/__init__.py |     16 +
+ .../dino_runtime/dinov3/dinov3/configs/config.py   |    222 +
+ .../dinov3/dinov3/configs/train/__init__.py        |      0
+ .../configs/train/multidist_tests/__init__.py      |      0
+ .../dino_runtime/dinov3/dinov3/data/__init__.py    |     12 +
+ .../dino_runtime/dinov3/dinov3/data/adapters.py    |     68 +
+ .../dinov3/dinov3/data/augmentations.py            |    227 +
+ .../dino_runtime/dinov3/dinov3/data/collate.py     |    125 +
+ .../dinov3/dinov3/data/datasets/__init__.py        |     10 +
+ .../dinov3/dinov3/data/datasets/ade20k.py          |     88 +
+ .../dinov3/dinov3/data/datasets/coco_captions.py   |     88 +
+ .../dinov3/dinov3/data/datasets/decoders.py        |     40 +
+ .../dinov3/dinov3/data/datasets/extended.py        |     46 +
+ .../dinov3/dinov3/data/datasets/image_net.py       |    297 +
+ .../dinov3/dinov3/data/datasets/image_net_22k.py   |    301 +
+ .../dinov3/dinov3/data/datasets/nyu.py             |     81 +
+ .../dino_runtime/dinov3/dinov3/data/loaders.py     |    242 +
+ .../dino_runtime/dinov3/dinov3/data/masking.py     |     94 +
+ .../dinov3/dinov3/data/meta_loaders.py             |     78 +
+ .../dino_runtime/dinov3/dinov3/data/samplers.py    |    229 +
+ .../dino_runtime/dinov3/dinov3/data/transforms.py  |    165 +
+ .../dinov3/dinov3/distributed/__init__.py          |     24 +
+ .../distributed/torch_distributed_primitives.py    |    100 +
+ .../distributed/torch_distributed_wrapper.py       |    351 +
+ .../dino_runtime/dinov3/dinov3/env/__init__.py     |     33 +
+ .../dino_runtime/dinov3/dinov3/eval/__init__.py    |      0
+ .../dinov3/dinov3/eval/accumulators.py             |     77 +
+ .../dino_runtime/dinov3/dinov3/eval/data.py        |    256 +
+ .../dinov3/dinov3/eval/depth/__init__.py           |      0
+ .../dinov3/dinov3/eval/depth/checkpoint_utils.py   |     53 +
+ .../dinov3/dinov3/eval/depth/config.py             |    160 +
+ .../dinov3/dinov3/eval/depth/configs/__init__.py   |      0
+ .../dino_runtime/dinov3/dinov3/eval/depth/data.py  |    115 +
+ .../dinov3/dinov3/eval/depth/datasets/__init__.py  |      4 +
+ .../dinov3/eval/depth/datasets/datasets_utils.py   |     42 +
+ .../dino_runtime/dinov3/dinov3/eval/depth/eval.py  |    217 +
+ .../dino_runtime/dinov3/dinov3/eval/depth/loss.py  |    164 +
+ .../dinov3/dinov3/eval/depth/metrics.py            |     91 +
+ .../dinov3/dinov3/eval/depth/models/__init__.py    |    271 +
+ .../dinov3/dinov3/eval/depth/models/dpt_head.py    |    543 +
+ .../dinov3/dinov3/eval/depth/models/embed.py       |     52 +
+ .../dinov3/dinov3/eval/depth/models/encoder.py     |    117 +
+ .../dinov3/dinov3/eval/depth/models/linear_head.py |     98 +
+ .../dino_runtime/dinov3/dinov3/eval/depth/run.py   |    142 +
+ .../dinov3/dinov3/eval/depth/schedulers.py         |    261 +
+ .../dino_runtime/dinov3/dinov3/eval/depth/train.py |    292 +
+ .../dinov3/dinov3/eval/depth/transforms.py         |    382 +
+ .../dino_runtime/dinov3/dinov3/eval/depth/utils.py |    149 +
+ .../dinov3/eval/depth/visualization_utils.py       |    160 +
+ .../dinov3/dinov3/eval/detection/__init__.py       |      0
+ .../dinov3/dinov3/eval/detection/config.py         |     65 +
+ .../dinov3/eval/detection/models/__init__.py       |      5 +
+ .../dinov3/eval/detection/models/backbone.py       |    117 +
+ .../dinov3/dinov3/eval/detection/models/detr.py    |    462 +
+ .../eval/detection/models/global_ape_decoder.py    |    321 +
+ .../detection/models/global_rpe_decomp_decoder.py  |    443 +
+ .../eval/detection/models/position_encoding.py     |    130 +
+ .../dinov3/eval/detection/models/transformer.py    |    432 +
+ .../eval/detection/models/transformer_encoder.py   |    114 +
+ .../dinov3/dinov3/eval/detection/models/utils.py   |     21 +
+ .../dinov3/dinov3/eval/detection/models/windows.py |     82 +
+ .../dinov3/dinov3/eval/detection/util/__init__.py  |      5 +
+ .../dinov3/dinov3/eval/detection/util/box_ops.py   |     91 +
+ .../dinov3/dinov3/eval/detection/util/misc.py      |    281 +
+ .../dino_runtime/dinov3/dinov3/eval/helpers.py     |     64 +
+ .../dino_runtime/dinov3/dinov3/eval/knn.py         |    384 +
+ .../dino_runtime/dinov3/dinov3/eval/linear.py      |    688 +
+ .../dinov3/dinov3/eval/log_regression.py           |    422 +
+ .../dinov3/dinov3/eval/metrics/__init__.py         |     14 +
+ .../dinov3/dinov3/eval/metrics/classification.py   |    325 +
+ .../dinov3/dinov3/eval/metrics/imagenet_c.py       |    225 +
+ .../dino_runtime/dinov3/dinov3/eval/results.py     |    248 +
+ .../dinov3/dinov3/eval/segmentation/__init__.py    |      0
+ .../dinov3/dinov3/eval/segmentation/config.py      |    126 +
+ .../dinov3/eval/segmentation/configs/__init__.py   |      0
+ .../dinov3/dinov3/eval/segmentation/eval.py        |    147 +
+ .../dinov3/dinov3/eval/segmentation/inference.py   |    149 +
+ .../dinov3/dinov3/eval/segmentation/loss.py        |    296 +
+ .../dinov3/dinov3/eval/segmentation/metrics.py     |    153 +
+ .../dinov3/eval/segmentation/models/__init__.py    |    139 +
+ .../eval/segmentation/models/backbone/__init__.py  |      0
+ .../segmentation/models/backbone/dinov3_adapter.py |    484 +
+ .../eval/segmentation/models/heads/__init__.py     |      5 +
+ .../eval/segmentation/models/heads/linear_head.py  |     98 +
+ .../segmentation/models/heads/mask2former_head.py  |     96 +
+ .../heads/mask2former_transformer_decoder.py       |    471 +
+ .../segmentation/models/heads/pixel_decoder.py     |    413 +
+ .../eval/segmentation/models/utils/__init__.py     |      0
+ .../eval/segmentation/models/utils/batch_norm.py   |    355 +
+ .../segmentation/models/utils/ms_deform_attn.py    |    214 +
+ .../eval/segmentation/models/utils/ops/__init__.py |      0
+ .../models/utils/ops/functions/__init__.py         |     14 +
+ .../utils/ops/functions/ms_deform_attn_func.py     |     78 +
+ .../models/utils/ops/modules/__init__.py           |     14 +
+ .../models/utils/ops/modules/ms_deform_attn.py     |    145 +
+ .../eval/segmentation/models/utils/ops/setup.py    |     83 +
+ .../segmentation/models/utils/ops/src/__init__.py  |      0
+ .../models/utils/ops/src/cpu/__init__.py           |      0
+ .../models/utils/ops/src/cuda/__init__.py          |      0
+ .../eval/segmentation/models/utils/ops/test.py     |    121 +
+ .../segmentation/models/utils/position_encoding.py |     66 +
+ .../eval/segmentation/models/utils/transformer.py  |    359 +
+ .../dinov3/dinov3/eval/segmentation/run.py         |     76 +
+ .../dinov3/dinov3/eval/segmentation/schedulers.py  |    191 +
+ .../dinov3/dinov3/eval/segmentation/train.py       |    332 +
+ .../dinov3/dinov3/eval/segmentation/transforms.py  |    474 +
+ .../dino_runtime/dinov3/dinov3/eval/setup.py       |     85 +
+ .../dinov3/dinov3/eval/text/__init__.py            |      0
+ .../dinov3/dinov3/eval/text/ac_comp_parallelize.py |    177 +
+ .../dinov3/dinov3/eval/text/build_dinotxt.py       |    237 +
+ .../dinov3/dinov3/eval/text/clip_loss.py           |    205 +
+ .../dinov3/dinov3/eval/text/configs/__init__.py    |      0
+ .../dinov3/dinov3/eval/text/dinotxt_model.py       |    138 +
+ .../dinov3/dinov3/eval/text/gram_loss.py           |     26 +
+ .../dinov3/dinov3/eval/text/text_tower.py          |    170 +
+ .../dinov3/dinov3/eval/text/text_transformer.py    |     70 +
+ .../dinov3/dinov3/eval/text/tokenizer.py           |     67 +
+ .../dinov3/dinov3/eval/text/train_dinotxt.py       |    339 +
+ .../dinov3/dinov3/eval/text/vision_tower.py        |    207 +
+ .../dino_runtime/dinov3/dinov3/eval/utils.py       |    286 +
+ .../dino_runtime/dinov3/dinov3/fsdp/__init__.py    |      0
+ .../dinov3/dinov3/fsdp/ac_compile_parallelize.py   |    220 +
+ .../dino_runtime/dinov3/dinov3/hub/__init__.py     |      0
+ .../dino_runtime/dinov3/dinov3/hub/backbones.py    |    612 +
+ .../dino_runtime/dinov3/dinov3/hub/classifiers.py  |    113 +
+ .../dino_runtime/dinov3/dinov3/hub/depthers.py     |    197 +
+ .../dino_runtime/dinov3/dinov3/hub/detectors.py    |    132 +
+ .../dino_runtime/dinov3/dinov3/hub/dinotxt.py      |     83 +
+ .../dino_runtime/dinov3/dinov3/hub/segmentors.py   |     85 +
+ .../dino_runtime/dinov3/dinov3/hub/utils.py        |     18 +
+ .../dino_runtime/dinov3/dinov3/layers/__init__.py  |     13 +
+ .../dino_runtime/dinov3/dinov3/layers/attention.py |    164 +
+ .../dino_runtime/dinov3/dinov3/layers/block.py     |    269 +
+ .../dino_runtime/dinov3/dinov3/layers/dino_head.py |     67 +
+ .../dinov3/dinov3/layers/ffn_layers.py             |     77 +
+ .../dinov3/dinov3/layers/fp8_linear.py             |    141 +
+ .../dinov3/dinov3/layers/layer_scale.py            |     29 +
+ .../dinov3/dinov3/layers/patch_embed.py            |     89 +
+ .../dino_runtime/dinov3/dinov3/layers/rms_norm.py  |     24 +
+ .../dinov3/dinov3/layers/rope_position_encoding.py |    121 +
+ .../dino_runtime/dinov3/dinov3/logging/__init__.py |    180 +
+ .../dino_runtime/dinov3/dinov3/logging/helpers.py  |    203 +
+ .../dino_runtime/dinov3/dinov3/loss/__init__.py    |      9 +
+ .../dinov3/dinov3/loss/dino_clstoken_loss.py       |    124 +
+ .../dino_runtime/dinov3/dinov3/loss/gram_loss.py   |     84 +
+ .../dinov3/dinov3/loss/ibot_patch_loss.py          |    142 +
+ .../dino_runtime/dinov3/dinov3/loss/koleo_loss.py  |    113 +
+ .../dino_runtime/dinov3/dinov3/models/__init__.py  |    133 +
+ .../dino_runtime/dinov3/dinov3/models/convnext.py  |    350 +
+ .../dinov3/dinov3/models/vision_transformer.py     |    416 +
+ .../dino_runtime/dinov3/dinov3/run/__init__.py     |      0
+ .../dino_runtime/dinov3/dinov3/run/init.py         |     33 +
+ .../dino_runtime/dinov3/dinov3/run/submit.py       |    208 +
+ .../dinov3/dinov3/thirdparty/CLIP/__init__.py      |      0
+ .../dinov3/dinov3/thirdparty/CLIP/clip/__init__.py |      0
+ .../thirdparty/CLIP/clip/simple_tokenizer.py       |    143 +
+ .../dinov3/dinov3/thirdparty/__init__.py           |      0
+ .../dino_runtime/dinov3/dinov3/train/__init__.py   |      8 +
+ .../dinov3/dinov3/train/cosine_lr_scheduler.py     |     85 +
+ .../dinov3/dinov3/train/multidist_meta_arch.py     |    165 +
+ .../dinov3/dinov3/train/param_groups.py            |    180 +
+ .../dinov3/dinov3/train/ssl_meta_arch.py           |    820 +
+ .../dino_runtime/dinov3/dinov3/train/train.py      |    637 +
+ .../dino_runtime/dinov3/dinov3/utils/__init__.py   |     16 +
+ .../dino_runtime/dinov3/dinov3/utils/cluster.py    |    103 +
+ .../dinov3/dinov3/utils/custom_callable.py         |     47 +
+ .../dino_runtime/dinov3/dinov3/utils/dtype.py      |     35 +
+ .../dino_runtime/dinov3/dinov3/utils/utils.py      |    130 +
+ .../third_party/dino_runtime/starVLA/__init__.py   |      0
+ .../starVLA/model/modules/external_sources.py      |    109 +
+ .../modules/multi_teacher_distillation/__init__.py |     26 +
+ .../multi_teacher_distillation/attention.py        |    126 +
+ .../multi_teacher_distillation/factories.py        |    106 +
+ .../modules/multi_teacher_distillation/model.py    |    213 +
+ .../modules/multi_teacher_distillation/student.py  |    384 +
+ .../modules/multi_teacher_distillation/types.py    |     45 +
+ .../modules/multi_teacher_distillation/vggt.py     |    255 +
+ .../modules/multi_teacher_distillation/vjepa.py    |    298 +
+ policy/MWA_Phoenix/runtime/src/wam/trainer.py      |   2285 +
+ .../runtime/src/wam/training/__init__.py           |      4 +
+ .../runtime/src/wam/training/checkpoint.py         |    362 +
+ .../runtime/src/wam/training/config_validation.py  |    350 +
+ .../runtime/src/wam/training/distributed.py        |     21 +
+ .../MWA_Phoenix/runtime/src/wam/training/infra.py  |     25 +
+ .../src/wam/training/libero_robot37_softprompt.py  |     73 +
+ .../MWA_Phoenix/runtime/src/wam/training/losses.py |   1202 +
+ .../runtime/src/wam/training/metrics.py            |     26 +
+ .../MWA_Phoenix/runtime/src/wam/training/module.py |     33 +
+ .../runtime/src/wam/training/multiview_recipe.py   |    129 +
+ .../runtime/src/wam/training/robocasa_posttrain.py |    203 +
+ .../src/wam/training/robodojo_real_softprompt.py   |     38 +
+ .../src/wam/training/robotwin_half_video_loss.py   |    241 +
+ .../wam/training/robotwin_robot37_softprompt.py    |     55 +
+ .../runtime/src/wam/training/soft_prompt.py        |     88 +
+ .../MWA_Phoenix/runtime/src/wam/utils/__init__.py  |      4 +
+ .../runtime/src/wam/utils/checkpoint_steps.py      |     12 +
+ .../runtime/src/wam/utils/config_resolvers.py      |     70 +
+ policy/MWA_Phoenix/runtime/src/wam/utils/fs.py     |      5 +
+ .../runtime/src/wam/utils/logging_config.py        |    224 +
+ policy/MWA_Phoenix/runtime/src/wam/utils/misc.py   |     23 +
+ .../runtime/src/wam/utils/pytorch_utils.py         |    148 +
+ .../runtime/src/wam/utils/runtime_contract.py      |     13 +
+ .../MWA_Phoenix/runtime/src/wam/utils/samplers.py  |    315 +
+ .../runtime/src/wam/utils/torch24_compat.py        |     51 +
+ .../runtime/src/wam/utils/training_timing.py       |    193 +
+ .../MWA_Phoenix/runtime/src/wam/utils/video_io.py  |     34 +
+ .../runtime/src/wam/utils/video_metrics.py         |     95 +
+ policy/MWA_Phoenix/runtime/weights_manifest.json   |     66 +
+ policy/MWA_Phoenix/setup_eval_env_client.sh        |     39 +
+ policy/MWA_Phoenix/setup_eval_policy_server.sh     |     41 +
+ policy/MWA_Phoenix/tests/__init__.py               |      0
+ policy/MWA_Phoenix/tests/test_policy.py            |    232 +
+ policy/MWA_Phoenix/train.sh                        |     12 +
+ policy/MWA_Phoenix/training/__init__.py            |      1 +
+ policy/MWA_Phoenix/training/data.py                |    209 +
+ policy/MWA_Phoenix/training/train.py               |    212 +
+ .../XPolicyLab-LICENSE => MachEmbodied-U0/LICENSE} |      0
+ policy/{ME_U0 => MachEmbodied-U0}/README.md        |     10 +-
+ .../XPolicyLab-LICENSE}                            |      0
+ policy/MachEmbodied-U0/__init__.py                 |      0
+ .../robodojo_sim_arx_x5_delta_joint_horizon48.yaml |      0
+ ...le_video_stride2_action_48_highres_pyramid.yaml |      0
+ .../robodojo_sim_arx_x5_delta_joint_horizon48.json |      0
+ .../configs/defaults.yaml                          |      0
+ .../configs/distributed/zero2_bf16.yaml            |      0
+ .../experiments/robodojo_sim_posttraining.yaml     |      0
+ .../configs/model/ME_U0.yaml                       |      0
+ .../configs/trainer/ME_U0.yaml                     |      0
+ policy/MachEmbodied-U0/deploy.py                   |     50 +
+ policy/{ME_U0 => MachEmbodied-U0}/deploy.yml       |      2 +-
+ .../download_checkpoint.sh                         |      0
+ policy/{ME_U0 => MachEmbodied-U0}/eval.sh          |      0
+ .../{ME_U0 => MachEmbodied-U0}/eval_distributed.py |      0
+ .../{ME_U0 => MachEmbodied-U0}/eval_distributed.sh |      0
+ policy/{ME_U0 => MachEmbodied-U0}/install.sh       |      0
+ .../me_u0/leap/__init__.py                         |      0
+ .../me_u0/leap/callbacks/__init__.py               |      0
+ .../leap/callbacks/atomic_checkpoint_callback.py   |      0
+ .../me_u0/leap/callbacks/logging_callback.py       |      0
+ policy/MachEmbodied-U0/me_u0/leap/core/__init__.py |      0
+ .../me_u0/leap/core/callback.py                    |      0
+ .../me_u0/leap/core/config.py                      |      0
+ .../me_u0/leap/core/event.py                       |      0
+ .../me_u0/leap/core/state.py                       |      0
+ .../me_u0/leap/data/__init__.py                    |      0
+ .../me_u0/leap/data/me_u0/__init__.py              |      0
+ .../me_u0/leap/data/me_u0/_utils.py                |      0
+ .../me_u0/leap/data/me_u0/base_lerobot_dataset.py  |      0
+ .../me_u0/leap/data/me_u0/dataset_utils.py         |    109 +
+ .../me_u0/leap/data/me_u0/hierarchical_index.py    |      0
+ .../data/me_u0/map_style_robot_video_dataset.py    |      0
+ .../me_u0/leap/data/me_u0/processors/__init__.py   |      0
+ .../leap/data/me_u0/processors/base_processor.py   |      0
+ .../leap/data/me_u0/processors/me_u0_processor.py  |      0
+ .../leap/data/me_u0/sharded_lerobot_v2_dataset.py  |      0
+ .../leap/data/me_u0/sharded_lerobot_v3_dataset.py  |      0
+ .../leap/data/me_u0/sharded_robot_video_dataset.py |      0
+ .../me_u0/leap/data/me_u0/transforms/__init__.py   |      0
+ .../data/me_u0/transforms/action_state_merger.py   |      0
+ .../me_u0/leap/data/me_u0/transforms/image.py      |      0
+ .../leap/data/me_u0/transforms/relative_action.py  |      0
+ .../me_u0/leap/data/me_u0/utils/__init__.py        |      0
+ .../me_u0/leap/data/me_u0/utils/normalizer.py      |      0
+ .../me_u0/leap/data/world_unified/__init__.py      |      0
+ .../me_u0/leap/data/world_unified/adapter.py       |      0
+ .../me_u0/leap/data/world_unified/builder.py       |      0
+ .../me_u0/leap/data/world_unified/collator.py      |      0
+ .../data/world_unified/instruction_template.py     |      0
+ .../leap/data/world_unified/map_style_dataset.py   |      0
+ .../me_u0/leap/data/world_unified/metadata.py      |      0
+ .../me_u0/leap/data/world_unified/plan.py          |      0
+ .../leap/data/world_unified/temporal_masks.py      |      0
+ .../me_u0/leap/data/world_unified/types.py         |      0
+ .../me_u0/leap/distributed/__init__.py             |      0
+ .../me_u0/leap/distributed/strategy.py             |      0
+ .../me_u0/leap/distributed/utils.py                |      0
+ .../me_u0/leap/models/ME_U0/__init__.py            |      0
+ .../me_u0/leap/models/ME_U0/configuration.py       |      0
+ .../me_u0/leap/models/ME_U0/lance_src/__init__.py  |      0
+ .../leap/models/ME_U0/lance_src/common/__init__.py |      0
+ .../ME_U0/lance_src/common/utils/__init__.py       |      0
+ .../ME_U0/lance_src/common/utils/distributed.py    |      0
+ .../models/ME_U0/lance_src/common/utils/logging.py |      0
+ .../models/ME_U0/lance_src/common/utils/misc.py    |      0
+ .../models/ME_U0/lance_src/common/val/__init__.py  |      0
+ .../models/ME_U0/lance_src/common/val/utils.py     |      0
+ .../leap/models/ME_U0/lance_src/config/__init__.py |      0
+ .../ME_U0/lance_src/config/config_factory.py       |      0
+ .../ME_U0/lance_src/config/path_default.yaml       |      0
+ .../leap/models/ME_U0/lance_src/data/__init__.py   |      0
+ .../leap/models/ME_U0/lance_src/data/common.py     |      0
+ .../leap/models/ME_U0/lance_src/data/data_utils.py |      0
+ .../models/ME_U0/lance_src/modeling/__init__.py    |      0
+ .../ME_U0/lance_src/modeling/lance/__init__.py     |      0
+ .../models/ME_U0/lance_src/modeling/lance/lance.py |      0
+ .../lance_src/modeling/lance/modeling_utils.py     |      0
+ .../ME_U0/lance_src/modeling/lance/qwen2_navit.py  |      0
+ .../ME_U0/lance_src/modeling/qwen2/__init__.py     |      0
+ .../modeling/qwen2/configuration_qwen2.py          |      0
+ .../lance_src/modeling/qwen2/modeling_qwen2.py     |      0
+ .../lance_src/modeling/qwen2/tokenization_qwen2.py |      0
+ .../modeling/qwen2/tokenization_qwen2_fast.py      |      0
+ .../lance_src/modeling/qwen2_5_vl/__init__.py      |      0
+ .../qwen2_5_vl/configuration_qwen2_5_vl.py         |      0
+ .../modeling/qwen2_5_vl/modeling_qwen2_5_vl.py     |      0
+ .../ME_U0/lance_src/modeling/vae/__init__.py       |      0
+ .../ME_U0/lance_src/modeling/vae/wan/__init__.py   |      0
+ .../ME_U0/lance_src/modeling/vae/wan/model.py      |      0
+ .../ME_U0/lance_src/modeling/vae/wan/vae2_2.py     |      0
+ .../ME_U0/lance_src/modeling/vit/__init__.py       |      0
+ .../ME_U0/lance_src/modeling/vit/qwen2_5_vl_vit.py |      0
+ .../me_u0/leap/models/ME_U0/modeling.py            |      0
+ .../me_u0/leap/models/__init__.py                  |      0
+ .../me_u0/leap/models/base_model.py                |      0
+ .../me_u0/leap/models/builder.py                   |      0
+ .../me_u0/leap/serving/ME_U0_policy.py             |      0
+ .../me_u0/leap/serving/__init__.py                 |      0
+ .../me_u0/leap/serving/me_u0_robodojo_codec.py     |      0
+ .../me_u0/leap/serving/server.py                   |      0
+ .../me_u0/leap/serving/transport.py                |      0
+ .../me_u0/leap/trainers/ME_U0_trainer.py           |      0
+ .../me_u0/leap/trainers/__init__.py                |      0
+ .../me_u0/leap/trainers/base_trainer.py            |      0
+ .../me_u0/scripts/ME_U0/__init__.py                |      0
+ .../me_u0/scripts/ME_U0/robodojo/__init__.py       |      0
+ .../ME_U0/robodojo/robodojo_xpolicy_policy.py      |      0
+ policy/MachEmbodied-U0/me_u0/scripts/__init__.py   |      0
+ policy/{ME_U0 => MachEmbodied-U0}/model.py         |      0
+ policy/{ME_U0 => MachEmbodied-U0}/process_data.sh  |      0
+ .../requirements-training.txt                      |      0
+ policy/{ME_U0 => MachEmbodied-U0}/requirements.txt |      0
+ .../scripts/ME_U0/run_multinode.sh                 |      0
+ .../scripts/ME_U0/train.py                         |      0
+ .../setup_eval_env_client.sh                       |      0
+ .../setup_eval_policy_server.sh                    |      0
+ policy/{ME_U0 => MachEmbodied-U0}/train.sh         |      0
+ policy/Meituan_Robotics_0/deploy.py                |     10 +-
+ policy/Mem_0/deploy.py                             |      3 +
+ policy/Mem_0/model.py                              |      9 +
+ policy/MoPA/deploy.py                              |     10 +-
+ policy/MoPA/mobile_debug_client.py                 |      6 +-
+ policy/MolmoAct2/deploy.py                         |     10 +-
+ policy/MotuBrain2_0/README.md                      |    128 +
+ policy/MotuBrain2_0/__init__.py                    |      0
+ policy/MotuBrain2_0/deploy.py                      |     35 +
+ policy/MotuBrain2_0/deploy.yml                     |     17 +
+ policy/MotuBrain2_0/deploy_robotwin.yml            |     17 +
+ policy/MotuBrain2_0/download_checkpoint.sh         |      6 +
+ policy/MotuBrain2_0/eval.sh                        |     68 +
+ policy/MotuBrain2_0/install.sh                     |     10 +
+ policy/MotuBrain2_0/model.py                       |     49 +
+ policy/MotuBrain2_0/setup_eval_env_client.sh       |     42 +
+ policy/MotuBrain2_0/setup_eval_policy_server.sh    |     49 +
+ policy/MotuBrain2_0/source/NOTICE                  |     14 +
+ policy/MotuBrain2_0/source/README.md               |    163 +
+ policy/MotuBrain2_0/source/environment-policy.yml  |      8 +
+ .../source/motubrain_robodojo/__init__.py          |      5 +
+ .../source/motubrain_robodojo/assets/config.yaml   |     47 +
+ .../source/motubrain_robodojo/config.py            |    164 +
+ .../source/motubrain_robodojo/robotwin.py          |     31 +
+ .../source/motubrain_robodojo/robotwin_config.py   |     34 +
+ .../source/motubrain_robodojo/runtime.py           |    161 +
+ policy/MotuBrain2_0/source/pyproject.toml          |     10 +
+ policy/MotuBrain2_0/source/requirements-policy.txt |     24 +
+ policy/MotuBrain2_0/source/setup.py                |     20 +
+ .../source/ss-falcon/falcon/__init__.py            |      0
+ .../source/ss-falcon/falcon/config/__init__.py     |      4 +
+ .../source/ss-falcon/falcon/config/lazy.py         |    426 +
+ .../source/ss-falcon/falcon/config/manager.py      |     61 +
+ .../ss-falcon/falcon/distributed/__init__.py       |     12 +
+ .../ss-falcon/falcon/distributed/all_to_all.py     |    136 +
+ .../ss-falcon/falcon/distributed/parallel.py       |     47 +
+ .../source/ss-falcon/falcon/distributed/random.py  |    214 +
+ .../source/ss-falcon/falcon/models/__init__.py     |      3 +
+ .../falcon/models/motu_3_2_gva/__init__.py         |      3 +
+ .../ss-falcon/falcon/models/motu_3_2_gva/layers.py |    205 +
+ .../ss-falcon/falcon/models/motu_3_2_gva/model.py  |    250 +
+ .../falcon/models/motu_3_2_gva/model_config.py     |     65 +
+ .../falcon/models/motu_3_2_gva/modules.py          |    241 +
+ .../ss-falcon/falcon/models/motubrain/__init__.py  |      6 +
+ .../falcon/models/motubrain/conditioning.py        |     35 +
+ .../ss-falcon/falcon/models/motubrain/layers.py    |     79 +
+ .../ss-falcon/falcon/models/motubrain/model.py     |    576 +
+ .../falcon/models/motubrain/model_config.py        |     78 +
+ .../ss-falcon/falcon/models/motubrain/modules.py   |    414 +
+ .../source/ss-falcon/falcon/modules/__init__.py    |      4 +
+ .../source/ss-falcon/falcon/modules/common.py      |     46 +
+ .../source/ss-falcon/falcon/modules/embeddings.py  |    202 +
+ .../source/ss-falcon/falcon/ops/__init__.py        |     11 +
+ .../ss-falcon/falcon/ops/context_parallel.py       |     40 +
+ .../source/ss-falcon/falcon/ops/fused_kernel.py    |     54 +
+ .../source/ss-falcon/falcon/ops/fused_norm_ops.py  |    104 +
+ .../source/ss-falcon/falcon/ops/mapping.py         |    160 +
+ .../source/ss-falcon/falcon/ops/triton_glu.py      |    182 +
+ .../source/ss-falcon/falcon/utils/__init__.py      |      1 +
+ .../source/ss-falcon/falcon/utils/common.py        |     64 +
+ .../source/ss-falcon/falcon/utils/deterministic.py |     16 +
+ .../source/ss-falcon/falcon/utils/locate.py        |     74 +
+ .../source/ss-modelzoo/modelzoo/__init__.py        |      0
+ .../source/ss-modelzoo/modelzoo/models/__init__.py |      2 +
+ .../modelzoo/models/text_encoders/__init__.py      |      3 +
+ .../modelzoo/models/text_encoders/t5_gemma.py      |     76 +
+ .../modelzoo/models/text_encoders/text_encoder.py  |     37 +
+ .../modelzoo/models/video_vae/__init__.py          |      3 +
+ .../ss-modelzoo/modelzoo/models/video_vae/base.py  |     26 +
+ .../modelzoo/models/video_vae/wan2_2.py            |   1019 +
+ .../modelzoo/models/vision_encoders/__init__.py    |      1 +
+ .../modelzoo/models/vision_encoders/da3.py         |     98 +
+ .../MotuBrain2_0/source/ss-morph/morph/__init__.py |     43 +
+ .../source/ss-morph/morph/convs/__init__.py        |    353 +
+ .../source/ss-morph/morph/convs/geometry.py        |    721 +
+ .../source/ss-morph/morph/convs/image.py           |    706 +
+ .../source/ss-morph/morph/convs/interpolation.py   |    193 +
+ .../source/ss-morph/morph/convs/landmark.py        |    104 +
+ .../source/ss-morph/morph/convs/mask.py            |    210 +
+ .../source/ss-morph/morph/convs/normalization.py   |    521 +
+ .../source/ss-morph/morph/convs/urdf.py            |    149 +
+ .../MotuBrain2_0/source/ss-morph/morph/prompts.py  |    347 +
+ .../source/ss-morph/morph/types/__init__.py        |     47 +
+ .../source/ss-morph/morph/types/fields.py          |    363 +
+ .../source/ss-morph/morph/types/normalization.py   |    226 +
+ .../source/ss-morph/morph/types/profile.py         |    613 +
+ .../MotuBrain2_0/source/ss-soma/soma/__init__.py   |      1 +
+ .../source/ss-soma/soma/data/__init__.py           |      1 +
+ .../source/ss-soma/soma/data/conditions.py         |     75 +
+ .../MotuBrain2_0/source/ss-soma/soma/data/views.py |     32 +
+ .../source/ss-soma/soma/data/visual_history.py     |     17 +
+ .../source/ss-soma/soma/inference/__init__.py      |     48 +
+ .../soma/inference/acceleration/__init__.py        |      1 +
+ .../soma/inference/acceleration/compiling.py       |    150 +
+ .../soma/inference/acceleration/dit_cache.py       |    174 +
+ .../soma/inference/acceleration/embedding_cache.py |    136 +
+ .../ss-soma/soma/inference/acceleration/model.py   |    130 +
+ .../source/ss-soma/soma/inference/config.py        |    568 +
+ .../ss-soma/soma/inference/diffusion/__init__.py   |      1 +
+ .../ss-soma/soma/inference/diffusion/metadata.py   |    115 +
+ .../ss-soma/soma/inference/diffusion/predictor.py  |    163 +
+ .../ss-soma/soma/inference/diffusion/runner.py     |    406 +
+ .../ss-soma/soma/inference/diffusion/solvers.py    |     67 +
+ .../ss-soma/soma/inference/guidance/__init__.py    |      1 +
+ .../source/ss-soma/soma/inference/guidance/cfg.py  |     48 +
+ .../source/ss-soma/soma/inference/guidance/rtc.py  |    206 +
+ .../source/ss-soma/soma/inference/io/__init__.py   |      1 +
+ .../source/ss-soma/soma/inference/io/action.py     |    238 +
+ .../ss-soma/soma/inference/io/observation.py       |    409 +
+ .../ss-soma/soma/inference/io/video_encoding.py    |     76 +
+ .../ss-soma/soma/inference/models/__init__.py      |     10 +
+ .../ss-soma/soma/inference/models/motubrain.py     |     26 +
+ .../ss-soma/soma/inference/models/operators.py     |    378 +
+ .../ss-soma/soma/inference/models/patching.py      |     26 +
+ .../ss-soma/soma/inference/models/pointwise.py     |     85 +
+ .../ss-soma/soma/inference/policies/__init__.py    |      0
+ .../source/ss-soma/soma/inference/policies/base.py |     27 +
+ .../ss-soma/soma/inference/policies/motubrain.py   |    169 +
+ .../ss-soma/soma/inference/runtime/__init__.py     |      1 +
+ .../soma/inference/runtime/artifact_cache.py       |    247 +
+ .../ss-soma/soma/inference/runtime/backend.py      |    283 +
+ .../ss-soma/soma/inference/runtime/checkpoint.py   |     98 +
+ .../ss-soma/soma/inference/runtime/encoders.py     |     83 +
+ .../ss-soma/soma/inference/runtime/geometry.py     |     89 +
+ .../soma/inference/runtime/incremental_vae.py      |    284 +
+ .../ss-soma/soma/inference/runtime/motubrain.py    |     44 +
+ .../source/ss-soma/soma/inference/types.py         |    179 +
+ policy/OpenDM/deploy.py                            |     11 +-
+ policy/OpenVLA_OFT/deploy.py                       |     10 +-
+ policy/OpenWAM/deploy.py                           |     12 +-
+ policy/PICA_WAM/.gitignore                         |     12 +
+ policy/PICA_WAM/README.md                          |    157 +
+ policy/PICA_WAM/__init__.py                        |      8 +
+ policy/PICA_WAM/_adapter_base.py                   |    227 +
+ policy/PICA_WAM/deploy.py                          |     50 +
+ policy/PICA_WAM/deploy.yml                         |     41 +
+ policy/PICA_WAM/download_assets.sh                 |     66 +
+ policy/PICA_WAM/download_checkpoint.sh             |     45 +
+ policy/PICA_WAM/eval.sh                            |     68 +
+ policy/PICA_WAM/install.sh                         |     31 +
+ policy/PICA_WAM/internw0_pica/LICENSE              |     24 +
+ .../PICA_WAM/internw0_pica/LICENSES/Apache-2.0.txt |    202 +
+ .../PICA_WAM/internw0_pica/LICENSES/PyTorch3D.txt  |     30 +
+ .../internw0_pica/LICENSES/RoboTwin-eval-MIT.txt   |     21 +
+ policy/PICA_WAM/internw0_pica/NOTICE               |     16 +
+ .../internw0_pica/assets/stats/robotwin.json       |   3396 +
+ .../internw0_pica/configs/data/robotwin.yaml       |    192 +
+ .../internw0_pica/configs/data/robotwin_pica.yaml  |     41 +
+ .../internw0_pica/configs/infra/cache.yaml         |     25 +
+ .../internw0_pica/configs/infra/compile.yaml       |     15 +
+ .../internw0_pica/configs/infra/online.yaml        |      6 +
+ .../PICA_WAM/internw0_pica/configs/model/wam.yaml  |     99 +
+ .../internw0_pica/configs/task/robotwin.yaml       |     30 +
+ .../internw0_pica/configs/task/robotwin_pica.yaml  |     30 +
+ policy/PICA_WAM/internw0_pica/configs/train.yaml   |     58 +
+ policy/PICA_WAM/internw0_pica/pyproject.toml       |     65 +
+ policy/PICA_WAM/internw0_pica/scripts/__init__.py  |      1 +
+ .../accelerate_configs/accelerate_zero0.yaml       |     18 +
+ .../accelerate_configs/accelerate_zero1_ds.yaml    |     18 +
+ .../accelerate_configs/accelerate_zero2_ds.yaml    |     18 +
+ .../accelerate_configs/accelerate_zero3_ds.yaml    |     19 +
+ .../scripts/ds_configs/ds_zero0_config.json        |      6 +
+ .../scripts/ds_configs/ds_zero1_config.json        |     18 +
+ .../scripts/ds_configs/ds_zero2_config.json        |     18 +
+ .../scripts/ds_configs/ds_zero3_config.json        |     24 +
+ policy/PICA_WAM/internw0_pica/scripts/train.py     |     44 +
+ policy/PICA_WAM/internw0_pica/src/wam/__init__.py  |      1 +
+ .../internw0_pica/src/wam/cache/__init__.py        |     67 +
+ .../internw0_pica/src/wam/cache/_format.py         |     17 +
+ .../internw0_pica/src/wam/cache/binding.py         |    376 +
+ .../PICA_WAM/internw0_pica/src/wam/cache/codec.py  |     12 +
+ .../PICA_WAM/internw0_pica/src/wam/cache/config.py |    190 +
+ .../internw0_pica/src/wam/cache/contracts.py       |    475 +
+ .../PICA_WAM/internw0_pica/src/wam/cache/errors.py |      2 +
+ .../PICA_WAM/internw0_pica/src/wam/cache/fields.py |    172 +
+ .../internw0_pica/src/wam/cache/fingerprint.py     |    352 +
+ .../internw0_pica/src/wam/cache/manager.py         |    421 +
+ .../internw0_pica/src/wam/cache/repository.py      |    688 +
+ .../internw0_pica/src/wam/cache/tensor_shard.py    |   1054 +
+ .../internw0_pica/src/wam/cache/vae_generation.py  |   1030 +
+ .../internw0_pica/src/wam/cache/vae_latent.py      |    638 +
+ .../internw0_pica/src/wam/cache/vlm_latent.py      |    283 +
+ .../internw0_pica/src/wam/datasets/__init__.py     |      0
+ .../src/wam/datasets/dataset_utils.py              |    109 +
+ .../src/wam/datasets/distillation_cache.py         |    159 +
+ .../src/wam/datasets/distillation_dataset.py       |    123 +
+ .../wam/datasets/lerobot/base_lerobot_dataset.py   |    788 +
+ .../src/wam/datasets/lerobot/constants.py          |     54 +
+ .../datasets/lerobot/cross_appearance_dataset.py   |     51 +
+ .../src/wam/datasets/lerobot/domain_aug_dataset.py |     97 +
+ .../lerobot/lerobot/datasets/compute_stats.py      |    179 +
+ .../wam/datasets/lerobot/lerobot/datasets/utils.py |    901 +
+ .../lerobot/lerobot/datasets/video_utils.py        |    566 +
+ .../datasets/lerobot/lerobot/lerobot_dataset.py    |   1502 +
+ .../datasets/lerobot/processors/base_processor.py  |    263 +
+ .../datasets/lerobot/processors/wam_processor.py   |    386 +
+ .../wam/datasets/lerobot/robot_video_dataset.py    |   1258 +
+ .../lerobot/transforms/action_state_merger.py      |    163 +
+ .../lerobot/transforms/appearance_perturbation.py  |    758 +
+ .../wam/datasets/lerobot/transforms/ebench_80d.py  |    201 +
+ .../src/wam/datasets/lerobot/transforms/image.py   |     25 +
+ .../src/wam/datasets/lerobot/transforms/libero.py  |     98 +
+ .../src/wam/datasets/lerobot/transforms/misc.py    |     20 +
+ .../datasets/lerobot/transforms/relative_action.py |    104 +
+ .../wam/datasets/lerobot/transforms/rotation.py    |    131 +
+ .../src/wam/datasets/lerobot/utils/normalizer.py   |    365 +
+ .../src/wam/datasets/lerobot/utils/rotation.py     |    656 +
+ .../src/wam/datasets/pretrain_lerobot_loader.py    |   5278 +
+ .../src/wam/datasets/pretrain_sample_decoder.py    |    877 +
+ .../src/wam/datasets/pretrain_sampling.py          |   1131 +
+ .../src/wam/datasets/pretrain_stats.py             |     96 +
+ .../src/wam/datasets/pretrain_wam_dataset.py       |    924 +
+ .../internw0_pica/src/wam/datasets/urdf.py         |     68 +
+ .../internw0_pica/src/wam/inference/__init__.py    |      6 +
+ .../internw0_pica/src/wam/inference/frame_joint.py |    371 +
+ .../src/wam/inference/online_action_policy.py      |    940 +
+ .../src/wam/inference/qwen_vl_cache.py             |     53 +
+ .../internw0_pica/src/wam/memory_history.py        |     36 +
+ .../internw0_pica/src/wam/model/__init__.py        |      6 +
+ .../src/wam/model/backbones/__init__.py            |      1 +
+ .../src/wam/model/backbones/wan22/__init__.py      |      1 +
+ .../wam/model/backbones/wan22/helpers/__init__.py  |     15 +
+ .../wam/model/backbones/wan22/helpers/gradient.py  |     25 +
+ .../src/wam/model/backbones/wan22/helpers/io.py    |    220 +
+ .../wam/model/backbones/wan22/helpers/loader.py    |    231 +
+ .../wan22/helpers/state_dict_converters.py         |     90 +
+ .../wan22/schedulers/scheduler_continuous.py       |    120 +
+ .../wam/model/backbones/wan22/view_conditioning.py |    207 +
+ .../src/wam/model/backbones/wan22/wan_video_dit.py |   1007 +
+ .../backbones/wan22/wan_video_text_encoder.py      |    342 +
+ .../src/wam/model/backbones/wan22/wan_video_vae.py |   1387 +
+ .../internw0_pica/src/wam/model/factory.py         |    256 +
+ .../src/wam/model/modules/__init__.py              |      1 +
+ .../src/wam/model/modules/codecs/__init__.py       |      3 +
+ .../src/wam/model/modules/codecs/utils.py          |     97 +
+ .../wam/model/modules/codecs/video_latent_codec.py |    576 +
+ .../src/wam/model/modules/conditioning/__init__.py |      1 +
+ .../model/modules/conditioning/frame_attention.py  |     56 +
+ .../model/modules/conditioning/input_builder.py    |    677 +
+ .../wam/model/modules/conditioning/video_rope.py   |     59 +
+ .../src/wam/model/modules/distillation/__init__.py |      3 +
+ .../model/modules/distillation/query_decoder.py    |    106 +
+ .../wam/model/modules/distillation/track_bridge.py |    163 +
+ .../src/wam/model/modules/experts/__init__.py      |      3 +
+ .../src/wam/model/modules/experts/action_dit.py    |    478 +
+ .../src/wam/model/modules/memory/__init__.py       |      3 +
+ .../wam/model/modules/memory/proprio_encoder.py    |     93 +
+ .../src/wam/model/modules/mot/__init__.py          |      3 +
+ .../src/wam/model/modules/mot/compile.py           |    805 +
+ .../src/wam/model/modules/mot/kv_cache.py          |    497 +
+ .../model/modules/mot/mixture_of_transformers.py   |    865 +
+ .../src/wam/model/modules/pica_alignment.py        |     86 +
+ .../wam/model/modules/understanding/__init__.py    |      3 +
+ .../model/modules/understanding/qwen_vl_encoder.py |    827 +
+ .../modules/understanding/sequence_conditioning.py |    221 +
+ .../PICA_WAM/internw0_pica/src/wam/model/types.py  |     21 +
+ .../src/wam/model/world_action_model.py            |    377 +
+ policy/PICA_WAM/internw0_pica/src/wam/runtime.py   |    144 +
+ policy/PICA_WAM/internw0_pica/src/wam/trainer.py   |   1640 +
+ .../internw0_pica/src/wam/training/__init__.py     |      4 +
+ .../internw0_pica/src/wam/training/checkpoint.py   |    160 +
+ .../src/wam/training/config_validation.py          |    229 +
+ .../internw0_pica/src/wam/training/distributed.py  |     21 +
+ .../internw0_pica/src/wam/training/infra.py        |     34 +
+ .../internw0_pica/src/wam/training/losses.py       |   1103 +
+ .../internw0_pica/src/wam/training/metrics.py      |     26 +
+ .../internw0_pica/src/wam/training/module.py       |     33 +
+ .../internw0_pica/src/wam/utils/__init__.py        |      4 +
+ .../src/wam/utils/config_resolvers.py              |     70 +
+ policy/PICA_WAM/internw0_pica/src/wam/utils/fs.py  |      5 +
+ .../internw0_pica/src/wam/utils/logging_config.py  |    224 +
+ .../PICA_WAM/internw0_pica/src/wam/utils/misc.py   |     23 +
+ .../internw0_pica/src/wam/utils/pytorch_utils.py   |    148 +
+ .../internw0_pica/src/wam/utils/samplers.py        |    315 +
+ .../internw0_pica/src/wam/utils/video_io.py        |     34 +
+ .../internw0_pica/src/wam/utils/video_metrics.py   |     95 +
+ policy/PICA_WAM/internw0_pica/tools/__init__.py    |      1 +
+ .../internw0_pica/tools/prepare_robotwin_data.py   |    221 +
+ policy/PICA_WAM/internw0_pica/tools/text_cache.py  |    448 +
+ policy/PICA_WAM/model.py                           |    245 +
+ policy/PICA_WAM/process_data.sh                    |     91 +
+ policy/PICA_WAM/robotwin_session.py                |    776 +
+ policy/PICA_WAM/setup_eval_env_client.sh           |     45 +
+ policy/PICA_WAM/setup_eval_policy_server.sh        |     59 +
+ policy/PICA_WAM/train.sh                           |    129 +
+ policy/PatchWAM/deploy.py                          |     10 +-
+ policy/PhysicalRSI/ASSET_AUDIT.md                  |    448 +
+ policy/{physicalRSI => PhysicalRSI}/README.md      |      2 +-
+ policy/PhysicalRSI/__init__.py                     |      1 +
+ policy/PhysicalRSI/asset-audit-candidate.json      |   1310 +
+ policy/PhysicalRSI/asset-audit-v4.json             |   1886 +
+ policy/PhysicalRSI/asset_revision/README.md        |    348 +
+ .../PhysicalRSI/asset_revision/apply_revision.py   |    406 +
+ .../PhysicalRSI/asset_revision/arrange_camera.py   |     43 +
+ .../PhysicalRSI/asset_revision/arrange_support.py  |     90 +
+ .../asset_revision/classify_language_camera.py     |     46 +
+ .../asset_revision/classify_language_depth.py      |     98 +
+ .../asset_revision/classify_language_recovery.py   |     44 +
+ .../asset_revision/classify_language_relay.py      |     41 +
+ .../asset_revision/classify_language_transfer.py   |     36 +
+ .../PhysicalRSI/asset_revision/deposit_support.py  |     26 +
+ .../asset_revision/equation_identity.py            |     59 +
+ .../asset_revision/finalize_revision.py            |     83 +
+ policy/PhysicalRSI/asset_revision/key_camera.py    |     67 +
+ policy/PhysicalRSI/asset_revision/key_geometry.py  |     73 +
+ policy/PhysicalRSI/asset_revision/key_insertion.py |     65 +
+ policy/PhysicalRSI/asset_revision/kong_camera.py   |     73 +
+ .../PhysicalRSI/asset_revision/kong_dimension.py   |    107 +
+ policy/PhysicalRSI/asset_revision/kong_support.py  |     28 +
+ policy/PhysicalRSI/asset_revision/kong_table.py    |    145 +
+ policy/PhysicalRSI/asset_revision/kong_width.py    |     43 +
+ .../PhysicalRSI/asset_revision/nesting_camera.py   |     56 +
+ .../PhysicalRSI/asset_revision/nesting_height.py   |     47 +
+ policy/PhysicalRSI/asset_revision/nesting_shape.py |     85 +
+ .../PhysicalRSI/asset_revision/nesting_support.py  |     66 +
+ .../asset_revision/overlays/align_perception.py    |    185 +
+ .../asset_revision/overlays/align_robot.py         |     52 +
+ .../overlays/arrange_color_identity.py             |     29 +
+ .../overlays/arrange_digit_identity.py             |      6 +
+ .../overlays/arrange_identity_support.py           |      7 +
+ .../overlays/classify_language_branch.py           |    117 +
+ .../overlays/contact_press_model_v2.py             |     60 +
+ .../asset_revision/overlays/cover_model.py         |    162 +
+ .../asset_revision/overlays/cover_perception.py    |     95 +
+ .../overlays/deposit_rgb_perception.py             |    435 +
+ .../overlays/deposit_robot_frames.py               |     75 +
+ .../overlays/efficient_clearance_model.py          |     35 +
+ .../asset_revision/overlays/insert_ik.py           |    122 +
+ .../overlays/insert_rgb_perception.py              |    370 +
+ .../asset_revision/overlays/kong_frames.py         |     52 +
+ .../asset_revision/overlays/language_rgb.py        |    257 +
+ .../asset_revision/overlays/live_camera_binding.py |      8 +
+ .../overlays/nesting_joint_control.py              |     88 +
+ .../overlays/observed_press_model.py               |    118 +
+ .../overlays/pour_balls_kinematics.py              |     95 +
+ .../asset_revision/overlays/pour_balls_model.py    |    626 +
+ .../overlays/pour_balls_return_path.py             |     78 +
+ .../overlays/pour_language_bowl_acquisition.py     |    210 +
+ .../overlays/pour_language_ik_context.py           |     18 +
+ .../overlays/pour_liquid_controller.py             |    155 +
+ .../overlays/pour_liquid_inspection.py             |     77 +
+ .../asset_revision/overlays/pour_perception.py     |    170 +
+ .../asset_revision/overlays/press_perception.py    |    140 +
+ .../asset_revision/overlays/stack_blocks.py        |    389 +
+ .../asset_revision/overlays/stack_ik.py            |    122 +
+ .../overlays/store_box_registration.py             |      9 +
+ .../asset_revision/overlays/store_reachability.py  |     29 +
+ .../asset_revision/overlays/transport_wire.py      |     59 +
+ .../physicalrsi_observed_geometry/__init__.py      |    222 +
+ .../physicalrsi_observed_geometry/boxes.py         |    199 +
+ .../calibrated_depth_scene.py                      |     76 +
+ .../camera_projection.py                           |     25 +
+ .../physicalrsi_observed_geometry/centerline.py    |     37 +
+ .../delivery_observability.py                      |     73 +
+ .../physicalrsi_observed_geometry/dense_support.py |    123 +
+ .../physicalrsi_observed_geometry/disk_size.py     |     51 +
+ .../equation_observation.py                        |     31 +
+ .../finger_envelope.py                             |     41 +
+ .../finger_support_clearance.py                    |     16 +
+ .../physicalrsi_observed_geometry/font_identity.py |     51 +
+ .../fonts/COPYRIGHT.txt                            |     78 +
+ .../fonts/DejaVuSans-Bold.ttf                      |    Bin 0 -> 705684 bytes
+ .../fonts/DejaVuSans.ttf                           |    Bin 0 -> 757076 bytes
+ .../fonts/DejaVuSansCondensed-Bold.ttf             |    Bin 0 -> 703880 bytes
+ .../fonts/DejaVuSansMono-Bold.ttf                  |    Bin 0 -> 331992 bytes
+ .../fonts/DejaVuSerif-Bold.ttf                     |    Bin 0 -> 356088 bytes
+ .../fonts/provenance.json                          |     30 +
+ .../physicalrsi_observed_geometry/free_cuboid.py   |     97 +
+ .../generic_digits.py                              |     76 +
+ .../geometry_evidence.py                           |     18 +
+ .../physicalrsi_observed_geometry/held_circle.py   |     76 +
+ .../insert_obstacles.py                            |    178 +
+ .../inspection_pose.py                             |     55 +
+ .../physicalrsi_observed_geometry/key_insertion.py |    110 +
+ .../physicalrsi_observed_geometry/key_outline.py   |     75 +
+ .../language_support.py                            |     81 +
+ .../language_transfer.py                           |     56 +
+ .../mount_clearance.py                             |     45 +
+ .../physicalrsi_observed_geometry/multiview.py     |    150 +
+ .../multiview_circle.py                            |    106 +
+ .../physicalrsi_observed_geometry/object_height.py |     41 +
+ .../physicalrsi_observed_geometry/object_points.py |     61 +
+ .../observed_depth_alignment.py                    |    144 +
+ .../physicalrsi_observed_geometry/occlusion.py     |     34 +
+ .../pad_observation.py                             |     50 +
+ .../partial_rectangle.py                           |     90 +
+ .../physicalrsi_observed_geometry/pickup_target.py |     63 +
+ .../planar_landmark.py                             |     54 +
+ .../planar_rectification.py                        |     18 +
+ .../physicalrsi_observed_geometry/primitives.py    |     67 +
+ .../radial_profile.py                              |    136 +
+ .../physicalrsi_observed_geometry/rgb_support.py   |    162 +
+ .../physicalrsi_observed_geometry/robot.py         |     33 +
+ .../robot_mesh_collision.py                        |     48 +
+ .../semantic_support.py                            |     56 +
+ .../physicalrsi_observed_geometry/slot_servo.py    |     56 +
+ .../support_collision.py                           |     97 +
+ .../support_observation.py                         |     60 +
+ .../support_projection.py                          |     24 +
+ .../supported_frustum.py                           |     72 +
+ .../supported_outline.py                           |     72 +
+ .../physicalrsi_observed_geometry/tubes.py         |     78 +
+ .../upright_contour.py                             |     58 +
+ .../physicalrsi_observed_geometry/upright_row.py   |     91 +
+ .../view_acquisition.py                            |    105 +
+ .../physicalrsi_observed_geometry/view_history.py  |     62 +
+ .../physicalrsi_observed_geometry/visible_shape.py |     29 +
+ .../physicalrsi_observed_geometry/wrist_camera.py  |     34 +
+ .../wrist_inspection.py                            |     50 +
+ .../PhysicalRSI/asset_revision/pickup_geometry.py  |    160 +
+ .../asset_revision/pour_language_bowl.py           |    123 +
+ .../asset_revision/pour_language_camera.py         |    127 +
+ .../asset_revision/pour_language_profile.py        |    171 +
+ .../asset_revision/pour_language_support.py        |     32 +
+ policy/PhysicalRSI/asset_revision/source.py        |    594 +
+ policy/PhysicalRSI/audit_legacy_assets.py          |    118 +
+ .../code_policy_demo.py                            |      0
+ policy/{physicalRSI => PhysicalRSI}/deploy.py      |      0
+ policy/{physicalRSI => PhysicalRSI}/deploy.yml     |      2 +-
+ .../download_assets.py                             |      0
+ policy/{physicalRSI => PhysicalRSI}/eval.sh        |      0
+ policy/{physicalRSI => PhysicalRSI}/install.sh     |      0
+ policy/{physicalRSI => PhysicalRSI}/model.py       |      2 +-
+ .../PhysicalRSI/Embodied_Harness/__init__.py       |      0
+ .../Embodied_Harness/memory/__init__.py            |      0
+ .../PhysicalRSI/Embodied_Harness/memory/store.py   |      0
+ .../Embodied_Harness/memory/workspace.py           |      0
+ .../Embodied_Harness/skills/__init__.py            |      0
+ .../Embodied_Harness/skills/composition.py         |      0
+ .../Embodied_Harness/skills/episode_plan.py        |      0
+ .../Embodied_Harness/skills/memory_program.py      |      0
+ .../PhysicalRSI/Embodied_Harness/skills/remote.py  |      0
+ .../Embodied_Harness/skills/skill_selection.py     |      0
+ .../PhysicalRSI/Embodied_Harness/tools/__init__.py |      0
+ .../PhysicalRSI/Embodied_Harness/tools/gateway.py  |      0
+ .../PhysicalRSI/Embodied_Harness/tools/mcp.py      |      2 +-
+ .../PhysicalRSI/Embodied_Harness/tools/registry.py |      0
+ policy/PhysicalRSI/runtime/PhysicalRSI/__init__.py |      0
+ .../runtime/PhysicalRSI/__main__.py                |      0
+ .../runtime/PhysicalRSI/application.py             |      0
+ .../runtime/PhysicalRSI/cli/__init__.py            |      4 +-
+ .../runtime/PhysicalRSI/cli/commands.py            |      0
+ .../runtime/PhysicalRSI/cli/terminal.py            |      0
+ .../runtime/PhysicalRSI/commands.py                |      0
+ .../runtime/PhysicalRSI/conversation.py            |      4 +-
+ .../runtime/PhysicalRSI/rsi.py                     |      0
+ .../runtime/PhysicalRSI/tasks.py                   |      0
+ .../runtime/PhysicalRSI_baselines/__init__.py      |      0
+ .../PhysicalRSI_baselines/robodojo/__init__.py     |      0
+ .../robodojo/action_channel.py                     |      0
+ .../PhysicalRSI_baselines/robodojo/actors.py       |      0
+ .../robodojo/agent_planner.py                      |      0
+ .../robodojo/bound_rollout.py                      |      2 +-
+ .../robodojo/build_skill_source.py                 |      0
+ .../robodojo/camera_geometry.py                    |      0
+ .../robodojo/capability_memory.py                  |      0
+ .../robodojo/clean_policy_assets.py                |      0
+ .../PhysicalRSI_baselines/robodojo/clip_ranking.py |      0
+ .../robodojo/code_execution.py                     |      0
+ .../PhysicalRSI_baselines/robodojo/code_policy.py  |      0
+ .../robodojo/code_policy_actor.py                  |      0
+ .../robodojo/code_policy_demo.py                   |      0
+ .../robodojo/code_policy_factory.py                |      0
+ .../robodojo/code_policy_spec.py                   |      0
+ .../robodojo/collision_world.py                    |      0
+ .../robodojo/configs/model.example.json            |      0
+ .../robodojo/configs/policy_memory.json            |      0
+ .../robodojo/configs/skill_capabilities.json       |      0
+ .../robodojo/configs/skill_compositions.json       |      0
+ .../robodojo/configs/skill_library.example.json    |      0
+ .../robodojo/configs/skill_package.json            |      0
+ .../robodojo/configs/tasks.json                    |      0
+ .../robodojo/configure_skills.py                   |      0
+ .../robodojo/curobo_backend.py                     |      0
+ .../PhysicalRSI_baselines/robodojo/deployment.py   |      0
+ .../robodojo/depth_alignment.py                    |      0
+ .../robodojo/depth_service.py                      |      0
+ .../PhysicalRSI_baselines/robodojo/evaluation.py   |     16 +-
+ .../PhysicalRSI_baselines/robodojo/evidence.py     |      0
+ .../robodojo/execution_skills.py                   |      0
+ .../PhysicalRSI_baselines/robodojo/expert_model.py |      0
+ .../PhysicalRSI_baselines/robodojo/expert_probe.py |      0
+ .../robodojo/expert_service.py                     |      0
+ .../robodojo/expert_worker.py                      |      0
+ .../robodojo/grounded_scene.py                     |      0
+ .../robodojo/harness_bundle.py                     |      2 +-
+ .../robodojo/isolated_actor.py                     |      0
+ .../robodojo/isolated_factory.py                   |      0
+ .../robodojo/layout_sampling/__init__.py           |      0
+ .../robodojo/layout_sampling/catalog.py            |      0
+ .../robodojo/layout_sampling/containers.py         |      0
+ .../robodojo/layout_sampling/equation.py           |      0
+ .../robodojo/layout_sampling/extended.py           |      0
+ .../robodojo/layout_sampling/image_conveyor.py     |      0
+ .../robodojo/layout_sampling/placement.py          |      0
+ .../PhysicalRSI_baselines/robodojo/layouts.py      |      0
+ .../robodojo/native_camera.py                      |      0
+ .../robodojo/native_execution.py                   |      0
+ .../robodojo/native_initialization.py              |      0
+ .../robodojo/native_layouts.py                     |      0
+ .../robodojo/native_observer.py                    |      0
+ .../robodojo/native_package.py                     |      0
+ .../robodojo/native_preflight.py                   |      6 +-
+ .../PhysicalRSI_baselines/robodojo/native_robot.py |      0
+ .../robodojo/native_runtime.py                     |      4 +-
+ .../robodojo/native_worker.py                      |      0
+ .../robodojo/pack_skill_assets.py                  |      0
+ .../PhysicalRSI_baselines/robodojo/perception.py   |      0
+ .../robodojo/perception_factory.py                 |      0
+ .../robodojo/planner_bridge.py                     |      0
+ .../robodojo/planner_service.py                    |      0
+ .../robodojo/planner_worker.py                     |      0
+ .../PhysicalRSI_baselines/robodojo/policy_model.py |      4 +-
+ .../robodojo/policy_service.py                     |      0
+ .../PhysicalRSI_baselines/robodojo/policy_spec.py  |      0
+ .../robodojo/prepare_code_programs.py              |      0
+ .../robodojo/primitive_api.py                      |      0
+ .../robodojo/primitive_assembly.py                 |      0
+ .../robodojo/primitive_client.py                   |      0
+ .../PhysicalRSI_baselines/robodojo/primitives.py   |      0
+ .../PhysicalRSI_baselines/robodojo/process_env.py  |      0
+ .../robodojo/program_proposal.py                   |      0
+ .../PhysicalRSI_baselines/robodojo/proposal.py     |      0
+ .../PhysicalRSI_baselines/robodojo/provider.py     |      0
+ .../robodojo/release_preflight.py                  |      0
+ .../PhysicalRSI_baselines/robodojo/rgb_depth.py    |      0
+ .../robodojo/rgb_grounding.py                      |      0
+ .../PhysicalRSI_baselines/robodojo/rgb_service.py  |      0
+ .../PhysicalRSI_baselines/robodojo/rgb_targets.py  |      0
+ .../PhysicalRSI_baselines/robodojo/skill_model.py  |      2 +-
+ .../robodojo/skill_preflight.py                    |      0
+ .../robodojo/skill_proposal.py                     |      0
+ .../robodojo/skill_selection.py                    |      0
+ .../robodojo/skills/LICENSE.openpi                 |    201 +
+ .../robodojo/skills/LICENSE.xpolicylab             |    201 +
+ .../robodojo/skills/NOTICE.md                      |      0
+ .../robodojo/skills/__init__.py                    |      0
+ .../robodojo/skills/code_policy.py                 |      0
+ .../robodojo/skills/geometry.py                    |      0
+ .../robodojo/skills/gpu_telemetry.py               |      0
+ .../robodojo/skills/inference_configs.py           |      0
+ .../robodojo/skills/metadata.py                    |      0
+ .../PhysicalRSI_baselines/robodojo/skills/order.py |      0
+ .../PhysicalRSI_baselines/robodojo/skills/pi05.py  |      0
+ .../robodojo/skills/pi05_backend.py                |      0
+ .../robodojo/skills/program_service.py             |      0
+ .../robodojo/skills/program_worker.py              |      0
+ .../robodojo/skills/sparse.py                      |      0
+ .../robodojo/skills/sparse_backend.py              |      0
+ .../PhysicalRSI_baselines/robodojo/workflow.py     |      0
+ .../robodojo/xpolicy_adapter.py                    |      2 +-
+ .../PhysicalRSI_baselines/robodojo/xpolicy_eval.py |      4 +-
+ .../robodojo/xpolicy_model.py                      |      0
+ .../robodojo/xpolicy_package.py                    |      2 +-
+ .../robodojo/xpolicylab_policy/__init__.py         |      1 +
+ .../robodojo/xpolicylab_policy/code_policy_demo.py |      0
+ .../robodojo/xpolicylab_policy/deploy.py           |      0
+ .../robodojo/xpolicylab_policy/deploy.yml          |      2 +-
+ .../robodojo/xpolicylab_policy/download_assets.py  |      0
+ .../robodojo/xpolicylab_policy/model.py            |      2 +-
+ .../runtime/PhysicalRSI_core/__init__.py           |      0
+ .../runtime/PhysicalRSI_core/contracts.py          |      0
+ .../runtime/PhysicalRSI_core/infra/__init__.py     |      0
+ .../PhysicalRSI_core/infra/actor_service.py        |      0
+ .../runtime/PhysicalRSI_core/infra/artifacts.py    |      0
+ .../runtime/PhysicalRSI_core/infra/batch.py        |      0
+ .../runtime/PhysicalRSI_core/infra/clients.py      |      0
+ .../runtime/PhysicalRSI_core/infra/dataset.py      |      0
+ .../runtime/PhysicalRSI_core/infra/events.py       |      0
+ .../runtime/PhysicalRSI_core/infra/execution.py    |      0
+ .../runtime/PhysicalRSI_core/infra/executor.py     |      0
+ .../runtime/PhysicalRSI_core/infra/hosts.py        |      0
+ .../runtime/PhysicalRSI_core/infra/isolation.py    |      0
+ .../PhysicalRSI_core/infra/isolation_bridge.py     |      0
+ .../PhysicalRSI_core/infra/isolation_entry.py      |      0
+ .../runtime/PhysicalRSI_core/infra/language.py     |      0
+ .../runtime/PhysicalRSI_core/infra/processes.py    |      0
+ .../runtime/PhysicalRSI_core/infra/resources.py    |      0
+ .../runtime/PhysicalRSI_core/infra/rpc/__init__.py |      0
+ .../PhysicalRSI_core/infra/rpc/client_utils.py     |      0
+ .../PhysicalRSI_core/infra/rpc/deadline_http.py    |      0
+ .../runtime/PhysicalRSI_core/infra/rpc/http_rpc.py |      0
+ .../runtime/PhysicalRSI_core/infra/rpc/journal.py  |      0
+ .../infra/rpc/main_thread_serve.py                 |      0
+ .../PhysicalRSI_core/infra/rpc/rpc_client.py       |      0
+ .../PhysicalRSI_core/infra/rpc/rpc_facade.py       |      0
+ .../PhysicalRSI_core/infra/rpc/socket_rpc.py       |      0
+ .../runtime/PhysicalRSI_core/infra/rwlock.py       |      0
+ .../runtime/PhysicalRSI_core/infra/services.py     |      0
+ .../runtime/PhysicalRSI_core/infra/storage.py      |      0
+ .../runtime/PhysicalRSI_core/infra/trajectory.py   |      0
+ .../runtime/PhysicalRSI_core/lineage/__init__.py   |      0
+ .../PhysicalRSI_core/self_harness/__init__.py      |      0
+ .../PhysicalRSI_core/self_harness/artifacts.py     |      0
+ .../PhysicalRSI_core/self_harness/selection.py     |      0
+ .../runtime/pyproject.toml                         |      0
+ .../setup_eval_env_client.sh                       |      0
+ .../setup_eval_policy_server.sh                    |      0
+ .../PhysicalRSI/tests/test_align_prompt_retry.py   |     71 +
+ .../tests/test_arrange_current_camera.py           |     44 +
+ policy/PhysicalRSI/tests/test_asset_revision.py    |     54 +
+ .../PhysicalRSI/tests/test_audit_generic_fonts.py  |     16 +
+ policy/PhysicalRSI/tests/test_bowl_acquisition.py  |     76 +
+ policy/PhysicalRSI/tests/test_box_silhouettes.py   |     84 +
+ .../tests/test_calibrated_depth_scene.py           |     39 +
+ policy/PhysicalRSI/tests/test_camera_transport.py  |     34 +
+ policy/PhysicalRSI/tests/test_centerline.py        |     17 +
+ .../tests/test_classify_language_camera.py         |     47 +
+ .../tests/test_classify_language_observed_depth.py |     72 +
+ policy/PhysicalRSI/tests/test_cover_color_masks.py |     41 +
+ .../tests/test_delivery_observability.py           |     37 +
+ policy/PhysicalRSI/tests/test_dense_support.py     |     64 +
+ policy/PhysicalRSI/tests/test_deposit_preinsert.py |     72 +
+ .../tests/test_deposit_slot_rotation.py            |     37 +
+ .../tests/test_deposit_support_context.py          |     65 +
+ policy/PhysicalRSI/tests/test_finger_envelope.py   |     31 +
+ policy/PhysicalRSI/tests/test_font_identity.py     |     47 +
+ policy/PhysicalRSI/tests/test_free_cuboid.py       |     51 +
+ policy/PhysicalRSI/tests/test_generic_digits.py    |     23 +
+ .../tests/test_geometry_failure_evidence.py        |     29 +
+ policy/PhysicalRSI/tests/test_held_circle.py       |     42 +
+ .../tests/test_insert_axial_orientation.py         |     22 +
+ .../tests/test_insert_cap_observation.py           |     43 +
+ .../tests/test_insert_joint_continuity.py          |     36 +
+ .../tests/test_insert_late_observation.py          |     29 +
+ .../tests/test_insert_observation_isolation.py     |     48 +
+ .../PhysicalRSI/tests/test_insert_observed_base.py |     36 +
+ .../tests/test_insert_observed_openings.py         |     79 +
+ policy/PhysicalRSI/tests/test_insert_obstacles.py  |     45 +
+ .../PhysicalRSI/tests/test_insert_slot_choices.py  |     41 +
+ policy/PhysicalRSI/tests/test_inspection_pose.py   |     33 +
+ .../PhysicalRSI/tests/test_key_camera_migration.py |     79 +
+ policy/PhysicalRSI/tests/test_key_insertion.py     |     66 +
+ policy/PhysicalRSI/tests/test_key_outline.py       |     42 +
+ .../tests/test_language_basket_height.py           |     51 +
+ .../tests/test_language_candidate_order.py         |     24 +
+ .../tests/test_language_contact_support.py         |     53 +
+ .../tests/test_language_observed_initialization.py |    241 +
+ .../tests/test_language_recovery_support.py        |     56 +
+ .../tests/test_language_relay_support.py           |     72 +
+ .../tests/test_language_transfer_heights.py        |     92 +
+ .../PhysicalRSI/tests/test_liquid_cup_opening.py   |     26 +
+ .../tests/test_liquid_inspection_flow.py           |     91 +
+ .../PhysicalRSI/tests/test_live_camera_binding.py  |     35 +
+ policy/PhysicalRSI/tests/test_mount_clearance.py   |     49 +
+ policy/PhysicalRSI/tests/test_multiview_circle.py  |     62 +
+ .../PhysicalRSI/tests/test_multiview_geometry.py   |     57 +
+ .../PhysicalRSI/tests/test_native_gripper_alias.py |     35 +
+ policy/PhysicalRSI/tests/test_object_height.py     |     36 +
+ policy/PhysicalRSI/tests/test_object_points.py     |     54 +
+ .../tests/test_observed_depth_alignment.py         |     68 +
+ .../PhysicalRSI/tests/test_observed_disk_size.py   |     37 +
+ policy/PhysicalRSI/tests/test_observed_geometry.py |     75 +
+ policy/PhysicalRSI/tests/test_observed_key_tip.py  |     21 +
+ .../PhysicalRSI/tests/test_observed_perception.py  |    121 +
+ .../tests/test_observed_plane_clearance.py         |     34 +
+ .../tests/test_observed_radial_profile.py          |     53 +
+ policy/PhysicalRSI/tests/test_observed_staging.py  |     31 +
+ policy/PhysicalRSI/tests/test_pad_observation.py   |     52 +
+ .../tests/test_partial_box_observation.py          |     35 +
+ policy/PhysicalRSI/tests/test_partial_rectangle.py |     34 +
+ .../tests/test_pickup_camera_projection.py         |     51 +
+ .../tests/test_pickup_geometry_overrides.py        |     27 +
+ .../tests/test_pickup_observed_contact.py          |     55 +
+ .../tests/test_pickup_observed_depth.py            |     48 +
+ .../PhysicalRSI/tests/test_pickup_target_mask.py   |     38 +
+ policy/PhysicalRSI/tests/test_planar_landmark.py   |     37 +
+ .../PhysicalRSI/tests/test_planar_rectification.py |     23 +
+ .../tests/test_pour_bottle_observed_fit.py         |     24 +
+ .../PhysicalRSI/tests/test_pour_language_camera.py |    104 +
+ .../tests/test_pour_language_ik_context.py         |     46 +
+ .../test_pour_language_structured_geometry.py      |     47 +
+ .../tests/test_pour_language_support.py            |     46 +
+ .../tests/test_pour_observed_opening.py            |     34 +
+ .../tests/test_press_geometry_isolation.py         |    111 +
+ .../tests/test_press_observed_endpoint.py          |     53 +
+ .../tests/test_press_support_fallback.py           |    106 +
+ policy/PhysicalRSI/tests/test_rgb_support.py       |    114 +
+ .../PhysicalRSI/tests/test_robot_mesh_collision.py |     33 +
+ policy/PhysicalRSI/tests/test_semantic_support.py  |     71 +
+ policy/PhysicalRSI/tests/test_slot_servo.py        |     34 +
+ policy/PhysicalRSI/tests/test_support_collision.py |     47 +
+ .../tests/test_support_mask_selection.py           |     45 +
+ .../PhysicalRSI/tests/test_support_projection.py   |     27 +
+ policy/PhysicalRSI/tests/test_supported_frustum.py |     34 +
+ policy/PhysicalRSI/tests/test_supported_outline.py |     32 +
+ policy/PhysicalRSI/tests/test_supported_tubes.py   |     35 +
+ .../tests/test_temporal_support_seed.py            |     93 +
+ policy/PhysicalRSI/tests/test_upright_contour.py   |     38 +
+ policy/PhysicalRSI/tests/test_upright_row.py       |     40 +
+ policy/PhysicalRSI/tests/test_view_acquisition.py  |     61 +
+ policy/PhysicalRSI/tests/test_view_history.py      |     45 +
+ policy/PhysicalRSI/tests/test_visible_shape.py     |     25 +
+ policy/PhysicalRSI/tests/test_wrist_camera.py      |     58 +
+ policy/Pi_0/deploy.py                              |     10 +-
+ policy/Pi_05/deploy.py                             |     10 +-
+ policy/Pi_0_Fast/deploy.py                         |     10 +-
+ policy/PrismWAM/.gitignore                         |      5 +
+ policy/PrismWAM/PrismWAM/.gitignore                |     24 +
+ policy/PrismWAM/PrismWAM/CONTRIBUTING.md           |     11 +
+ policy/PrismWAM/PrismWAM/LICENSE                   |     24 +
+ policy/PrismWAM/PrismWAM/README.md                 |    174 +
+ policy/PrismWAM/PrismWAM/THIRD_PARTY_NOTICES.md    |     12 +
+ policy/PrismWAM/PrismWAM/configs/base.yaml         |     37 +
+ .../PrismWAM/configs/distributed/zero2.yaml        |     13 +
+ .../PrismWAM/configs/libero/stage1_depth.yaml      |     68 +
+ .../PrismWAM/configs/libero/stage2_joint.yaml      |     81 +
+ .../PrismWAM/configs/realworld/stage1_depth.yaml   |    135 +
+ .../PrismWAM/configs/realworld/stage2_joint.yaml   |    136 +
+ .../PrismWAM/configs/robodojo/stage1_depth.yaml    |     63 +
+ .../PrismWAM/configs/robodojo/stage2_joint.yaml    |     90 +
+ .../PrismWAM/configs/robotwin/stage1_depth.yaml    |     59 +
+ .../PrismWAM/configs/robotwin/stage2_joint.yaml    |     68 +
+ .../PrismWAM/configs/stages/stage1_depth.yaml      |     50 +
+ .../PrismWAM/configs/stages/stage2_joint.yaml      |     97 +
+ policy/PrismWAM/PrismWAM/docs/benchmarks/libero.md |     78 +
+ .../PrismWAM/PrismWAM/docs/benchmarks/realworld.md |     58 +
+ .../PrismWAM/PrismWAM/docs/benchmarks/robodojo.md  |    106 +
+ .../PrismWAM/PrismWAM/docs/benchmarks/robotwin.md  |    118 +
+ policy/PrismWAM/PrismWAM/docs/data.md              |     98 +
+ policy/PrismWAM/PrismWAM/docs/deployment.md        |     80 +
+ policy/PrismWAM/PrismWAM/docs/installation.md      |     15 +
+ policy/PrismWAM/PrismWAM/docs/models.md            |     69 +
+ policy/PrismWAM/PrismWAM/docs/training.md          |    143 +
+ policy/PrismWAM/PrismWAM/docs/xpolicylab.md        |     40 +
+ policy/PrismWAM/PrismWAM/environments/base.txt     |     17 +
+ policy/PrismWAM/PrismWAM/environments/data.txt     |      2 +
+ policy/PrismWAM/PrismWAM/environments/torch.txt    |      7 +
+ policy/PrismWAM/PrismWAM/environments/train.txt    |      5 +
+ .../PrismWAM/PrismWAM/environments/xpolicylab.txt  |      6 +
+ policy/PrismWAM/PrismWAM/licenses/Apache-2.0.txt   |    201 +
+ .../PrismWAM/licenses/Lightning-Apache-2.0.txt     |    201 +
+ .../PrismWAM/PrismWAM/patches/robodojo_depth.patch |     52 +
+ policy/PrismWAM/PrismWAM/pyproject.toml            |     31 +
+ policy/PrismWAM/PrismWAM/requirements.txt          |      2 +
+ policy/PrismWAM/PrismWAM/scripts/export_model.py   |     78 +
+ policy/PrismWAM/PrismWAM/scripts/libero/eval.py    |    238 +
+ .../PrismWAM/scripts/libero/stage1_depth.sh        |     22 +
+ .../PrismWAM/scripts/libero/stage2_joint.sh        |     24 +
+ policy/PrismWAM/PrismWAM/scripts/prepare_data.py   |     95 +
+ .../PrismWAM/scripts/realworld/stage1_depth.sh     |     22 +
+ .../PrismWAM/scripts/realworld/stage2_joint.sh     |     24 +
+ .../PrismWAM/scripts/robodojo/stage1_depth.sh      |     24 +
+ .../PrismWAM/scripts/robodojo/stage2_joint.sh      |     26 +
+ .../PrismWAM/scripts/robotwin/stage1_depth.sh      |     22 +
+ .../PrismWAM/scripts/robotwin/stage2_joint.sh      |     26 +
+ policy/PrismWAM/PrismWAM/scripts/serve.py          |    112 +
+ policy/PrismWAM/PrismWAM/scripts/train.py          |     69 +
+ policy/PrismWAM/PrismWAM/scripts/train.sh          |     64 +
+ policy/PrismWAM/PrismWAM/src/prismwam/__init__.py  |     13 +
+ policy/PrismWAM/PrismWAM/src/prismwam/config.py    |    159 +
+ .../PrismWAM/PrismWAM/src/prismwam/data_tools.py   |    372 +
+ .../PrismWAM/src/prismwam/datasets/__init__.py     |      0
+ .../src/prismwam/datasets/lerobot/__init__.py      |      0
+ .../datasets/lerobot/processors/__init__.py        |      0
+ .../lerobot/processors/prismwam_processor.py       |    101 +
+ .../datasets/lerobot/transforms/__init__.py        |      0
+ .../lerobot/transforms/action_state_merger.py      |     80 +
+ .../prismwam/datasets/lerobot/utils/__init__.py    |      0
+ .../prismwam/datasets/lerobot/utils/normalizer.py  |    145 +
+ .../src/prismwam/datasets/libero_rgbd_dataset.py   |    630 +
+ .../src/prismwam/datasets/real_world_dataset.py    |   1117 +
+ .../prismwam/datasets/real_world_mixed_dataset.py  |     63 +
+ .../datasets/robodojo_rgb_depth_action_dataset.py  |    460 +
+ .../datasets/robodojo_rgb_memory_dataset.py        |     67 +
+ .../prismwam/datasets/robotwin_depth_dataset.py    |    273 +
+ .../datasets/robotwin_depth_joint_dataset.py       |    343 +
+ .../src/prismwam/datasets/robotwin_instructions.py |    364 +
+ .../src/prismwam/datasets/robotwin_rgb_dataset.py  |    311 +
+ .../datasets/robotwin_rgb_depth_action_dataset.py  |    132 +
+ .../src/prismwam/datasets/xpolicylab_images.py     |     41 +
+ .../PrismWAM/src/prismwam/deployment/__init__.py   |      5 +
+ .../PrismWAM/src/prismwam/deployment/bundle.py     |    228 +
+ .../PrismWAM/src/prismwam/deployment/history.py    |     75 +
+ .../src/prismwam/deployment/observations.py        |     27 +
+ .../PrismWAM/src/prismwam/deployment/policy.py     |    479 +
+ policy/PrismWAM/PrismWAM/src/prismwam/hub.py       |    155 +
+ .../PrismWAM/src/prismwam/integrations/__init__.py |      1 +
+ .../PrismWAM/src/prismwam/integrations/libero.py   |     85 +
+ .../src/prismwam/integrations/observations.py      |    221 +
+ .../src/prismwam/integrations/xpolicylab.py        |    350 +
+ .../PrismWAM/src/prismwam/models/__init__.py       |      0
+ .../src/prismwam/models/prismwam_star/__init__.py  |      5 +
+ .../src/prismwam/models/prismwam_star/clip.py      |    125 +
+ .../src/prismwam/models/prismwam_star/dit.py       |    283 +
+ .../src/prismwam/models/prismwam_star/model.py     |    433 +
+ .../PrismWAM/src/prismwam/models/wan22/__init__.py |      0
+ .../src/prismwam/models/wan22/action_dit.py        |    350 +
+ .../src/prismwam/models/wan22/helpers/__init__.py  |      0
+ .../src/prismwam/models/wan22/helpers/gradient.py  |     26 +
+ .../src/prismwam/models/wan22/helpers/io.py        |    219 +
+ .../src/prismwam/models/wan22/helpers/loader.py    |    378 +
+ .../models/wan22}/helpers/state_dict_converters.py |      6 +-
+ .../PrismWAM/src/prismwam/models/wan22/mot.py      |    592 +
+ .../PrismWAM/src/prismwam/models/wan22/prismwam.py |    584 +
+ .../src/prismwam/models/wan22/prismwam_sv.py       |    334 +
+ .../src/prismwam/models/wan22/rgb_depth_action.py  |   1336 +
+ .../models/wan22/rgb_depth_action_depth_parent.py  |    228 +
+ .../src/prismwam/models/wan22/rgb_memory.py        |    421 +
+ .../prismwam/models/wan22/schedulers/__init__.py   |      0
+ .../wan22/schedulers/scheduler_continuous.py       |    107 +
+ .../src/prismwam/models/wan22/sparse_memory.py     |    268 +
+ .../src/prismwam/models/wan22/wan_video_dit.py     |    650 +
+ .../models/wan22/wan_video_text_encoder.py         |    367 +
+ .../src/prismwam/models/wan22/wan_video_vae.py     |   1724 +
+ .../PrismWAM/PrismWAM/src/prismwam/rgb_history.py  |    109 +
+ .../PrismWAM/src/prismwam/robodojo_split.py        |    109 +
+ policy/PrismWAM/PrismWAM/src/prismwam/runtime.py   |     75 +
+ policy/PrismWAM/PrismWAM/src/prismwam/trainer.py   |    981 +
+ .../PrismWAM/src/prismwam/training/__init__.py     |     27 +
+ .../PrismWAM/src/prismwam/utils/__init__.py        |      3 +
+ .../PrismWAM/src/prismwam/utils/config_io.py       |     55 +
+ policy/PrismWAM/PrismWAM/src/prismwam/utils/fs.py  |      5 +
+ .../PrismWAM/src/prismwam/utils/logging_config.py  |    131 +
+ .../PrismWAM/src/prismwam/utils/pytorch_utils.py   |     86 +
+ .../PrismWAM/src/prismwam/utils/samplers.py        |    214 +
+ .../PrismWAM/src/prismwam/utils/wandb_utils.py     |     77 +
+ .../PrismWAM/src/prismwam/validation_sampling.py   |    206 +
+ policy/PrismWAM/README.md                          |    105 +
+ policy/PrismWAM/__init__.py                        |      1 +
+ policy/PrismWAM/_common.sh                         |     34 +
+ policy/PrismWAM/deploy.py                          |     47 +
+ policy/PrismWAM/deploy.yml                         |     29 +
+ policy/PrismWAM/download_checkpoint.sh             |     24 +
+ policy/PrismWAM/eval.sh                            |     34 +
+ policy/PrismWAM/install.sh                         |     16 +
+ policy/PrismWAM/model.py                           |     46 +
+ policy/PrismWAM/process_data.sh                    |     11 +
+ policy/PrismWAM/setup_eval_env_client.sh           |     11 +
+ policy/PrismWAM/setup_eval_policy_server.sh        |     32 +
+ policy/PrismWAM/train.sh                           |     55 +
+ policy/Q0_Preview/.gitattributes                   |      3 +
+ policy/Q0_Preview/.gitignore                       |      8 +
+ policy/Q0_Preview/INSTALLATION.md                  |    287 +
+ policy/Q0_Preview/LICENSE                          |    201 +
+ policy/Q0_Preview/README.md                        |    130 +
+ policy/Q0_Preview/__init__.py                      |      1 +
+ .../assets/geometry/calibration_notes.md           |     86 +
+ .../assets/geometry/geometry_evidence.md           |     62 +
+ .../assets/geometry/geometry_interfaces.md         |     74 +
+ .../Q0_Preview/assets/prompts/checkpoint_prompt.md |      7 +
+ .../Q0_Preview/assets/prompts/geometry_context.md  |     21 +
+ policy/Q0_Preview/assets/prompts/prompt.md         |    271 +
+ policy/Q0_Preview/assets/tasks/task_cards.json     |    330 +
+ policy/Q0_Preview/assets/tasks/task_reference.json |    276 +
+ .../Q0_Preview/config/agent.gpt6astra.example.json |     17 +
+ policy/Q0_Preview/config/agent.opus55.json         |     20 +
+ .../config/policy-runtime.constraints.txt          |     18 +
+ policy/Q0_Preview/controller/__init__.py           |      0
+ policy/Q0_Preview/controller/backend.py            |    335 +
+ policy/Q0_Preview/controller/calibration/X5A.urdf  |    286 +
+ .../controller/calibration/collision_spheres.json  |    600 +
+ .../Q0_Preview/controller/calibration/curobo.yml   |    503 +
+ .../controller/calibration/provenance.json         |     12 +
+ policy/Q0_Preview/controller/collision.py          |     72 +
+ policy/Q0_Preview/controller/curobo_mount.py       |     49 +
+ policy/Q0_Preview/controller/curobo_planner.py     |    752 +
+ policy/Q0_Preview/controller/executor.py           |    312 +
+ policy/Q0_Preview/controller/ik_solutions.py       |     31 +
+ policy/Q0_Preview/controller/joint_limits.py       |     75 +
+ policy/Q0_Preview/controller/motion.py             |    416 +
+ policy/Q0_Preview/controller/robot_geometry.py     |     95 +
+ policy/Q0_Preview/deploy.py                        |     32 +
+ policy/Q0_Preview/deploy.yml                       |     18 +
+ policy/Q0_Preview/docs/OBSERVATION_INTERFACE.md    |     80 +
+ policy/Q0_Preview/eval.sh                          |     81 +
+ policy/Q0_Preview/harness/__init__.py              |      1 +
+ policy/Q0_Preview/harness/api.py                   |    410 +
+ policy/Q0_Preview/harness/api_worker.py            |    300 +
+ policy/Q0_Preview/harness/archive.py               |     95 +
+ policy/Q0_Preview/harness/helpers/__init__.py      |      0
+ .../Q0_Preview/harness/helpers/observation_io.py   |    115 +
+ policy/Q0_Preview/harness/helpers/vlm_geom.py      |    237 +
+ policy/Q0_Preview/harness/history.py               |    241 +
+ policy/Q0_Preview/harness/model_context.py         |     47 +
+ policy/Q0_Preview/harness/observations.py          |     75 +
+ policy/Q0_Preview/harness/planning_budget.py       |     11 +
+ policy/Q0_Preview/harness/runner.py                |    478 +
+ policy/Q0_Preview/harness/sandbox.py               |    338 +
+ policy/Q0_Preview/harness/smoke_agent.py           |     74 +
+ policy/Q0_Preview/harness/tool_images.py           |     47 +
+ policy/Q0_Preview/install.sh                       |     10 +
+ policy/Q0_Preview/model.py                         |     92 +
+ policy/Q0_Preview/requirements.txt                 |     10 +
+ policy/Q0_Preview/runtime/__init__.py              |      0
+ policy/Q0_Preview/runtime/episode.py               |    217 +
+ policy/Q0_Preview/runtime/io_utils.py              |     25 +
+ policy/Q0_Preview/runtime/protocol.py              |    243 +
+ policy/Q0_Preview/runtime/remote_observation.py    |     55 +
+ policy/Q0_Preview/runtime/task_context.py          |     51 +
+ policy/Q0_Preview/runtime/termination.py           |     30 +
+ policy/Q0_Preview/setup_eval_env_client.sh         |     49 +
+ policy/Q0_Preview/setup_eval_policy_server.sh      |     22 +
+ policy/Q0_Preview/tools/activate_env.sh            |      9 +
+ policy/Q0_Preview/tools/agent_entry.py             |     19 +
+ policy/Q0_Preview/tools/audit_api_archive.py       |    128 +
+ policy/Q0_Preview/tools/docker_control.py          |     46 +
+ policy/Q0_Preview/tools/evaluate_tasks.py          |     99 +
+ policy/Q0_Preview/tools/policy_service.py          |    108 +
+ policy/Q0_Preview/tools/processes.py               |     22 +
+ policy/Q0_Preview/tools/runtime.py                 |     59 +
+ policy/RDT_1B/deploy.py                            |     10 +-
+ policy/RISE/deploy.py                              |     10 +-
+ policy/Rex_M1_preview/INSTALLATION.md              |      5 +-
+ policy/Rex_M1_preview/NOTICE                       |     15 +-
+ policy/Rex_M1_preview/README.md                    |     56 +-
+ policy/Rex_M1_preview/deploy.py                    |     10 +-
+ policy/Rex_M1_preview/process_data.sh              |    120 +
+ .../rex_m1/configs/data/robodojo_all_arx_x5.yaml   |    124 +-
+ .../rex_m1/mibot/data/collate/custom_collate.py    |     92 +-
+ .../rex_m1/mibot/data/datasets/json_dataset.py     |    109 +-
+ .../rex_m1/mibot/models/VLM/qwen3vl.py             |     46 +-
+ .../rex_m1/scripts/precompute_history_thumbs.py    |     93 +
+ .../rex_m1/tests/test_history_no_grad.py           |     90 +
+ policy/Rex_M1_preview/train.sh                     |    160 +
+ policy/SANA_Robot/.gitignore                       |      4 +
+ policy/SANA_Robot/README.md                        |    133 +
+ policy/SANA_Robot/__init__.py                      |      8 +
+ policy/SANA_Robot/deploy.py                        |     50 +
+ policy/SANA_Robot/deploy.yml                       |     40 +
+ policy/SANA_Robot/eval.sh                          |     68 +
+ policy/SANA_Robot/install.sh                       |     29 +
+ policy/SANA_Robot/model.py                         |    160 +
+ policy/SANA_Robot/process_data.sh                  |     42 +
+ policy/SANA_Robot/robodojo.py                      |    190 +
+ policy/SANA_Robot/runtime.py                       |    198 +
+ policy/SANA_Robot/setup_eval_env_client.sh         |     39 +
+ policy/SANA_Robot/setup_eval_policy_server.sh      |     41 +
+ policy/SANA_Robot/train.sh                         |     59 +
+ policy/Simate_beta/.gitignore                      |      3 +
+ policy/Simate_beta/README.md                       |    213 +-
+ policy/Simate_beta/deploy.py                       |     13 +-
+ policy/Simate_beta/download_checkpoint.sh          |     18 +-
+ policy/Simate_beta/download_initialization.sh      |     79 +
+ policy/Simate_beta/install_training.sh             |     31 +
+ policy/Simate_beta/process_data.sh                 |      4 +
+ policy/Simate_beta/train.sh                        |     11 +
+ policy/Simate_beta/training.py                     |    185 +
+ policy/SimpleMemVLA/deploy.py                      |     10 +-
+ policy/SmolVLA/deploy.py                           |     10 +-
+ policy/Spark_0/deploy.py                           |     10 +-
+ policy/Spatial_Forcing/deploy.py                   |     10 +-
+ policy/Spirit_v15/deploy.py                        |     10 +-
+ policy/StarVLA/deploy.py                           |     10 +-
+ policy/TinyVLA/deploy.py                           |     10 +-
+ policy/UniWAM/deploy.py                            |     15 +-
+ policy/UniWAM/robotwin_eval_client.py              |      8 +-
+ policy/VPP2/deploy.py                              |      4 +
+ policy/ViGAR/deploy.py                             |     10 +-
+ policy/WallX/README.md                             |    346 +
+ policy/WallX/__init__.py                           |      8 +
+ policy/WallX/deploy.py                             |    224 +
+ policy/WallX/deploy.yml                            |     48 +
+ policy/WallX/eval.sh                               |     68 +
+ policy/WallX/install.sh                            |     23 +
+ policy/WallX/memory_client.py                      |    224 +
+ policy/WallX/model.py                              |    180 +
+ policy/WallX/process_data.sh                       |     99 +
+ policy/WallX/setup_eval_env_client.sh              |     39 +
+ policy/WallX/setup_eval_policy_server.sh           |     58 +
+ policy/WallX/train.sh                              |    147 +
+ policy/WorldLA/.gitignore                          |      7 +
+ policy/WorldLA/README.md                           |    196 +
+ policy/WorldLA/TESTING.md                          |     88 +
+ policy/WorldLA/__init__.py                         |      1 +
+ policy/WorldLA/deploy.py                           |     47 +
+ policy/WorldLA/deploy.yml                          |     15 +
+ policy/WorldLA/download.sh                         |     16 +
+ policy/WorldLA/env.sh                              |     21 +
+ policy/WorldLA/eval.sh                             |     70 +
+ policy/WorldLA/install.sh                          |     27 +
+ policy/WorldLA/model.py                            |    247 +
+ policy/WorldLA/process_data.sh                     |     23 +
+ policy/WorldLA/run_robotwin.py                     |     43 +
+ policy/WorldLA/serve.py                            |     45 +
+ policy/WorldLA/setup_eval_env_client.sh            |     37 +
+ policy/WorldLA/setup_eval_policy_server.sh         |     16 +
+ policy/WorldLA/tests/test_adapter.py               |    167 +
+ policy/WorldLA/train.sh                            |     45 +
+ policy/WorldScape_Policy_2/deploy.py               |      4 +
+ policy/X_VLA/deploy.py                             |     10 +-
+ policy/X_WAM/deploy.py                             |     12 +-
+ policy/Xiaomi_Robotics_0/deploy.py                 |     10 +-
+ policy/Xiaomi_Robotics_1/deploy.py                 |     10 +-
+ policy/demo_policy/deploy.py                       |     10 +-
+ policy/demo_policy/model.py                        |     53 +-
+ policy/physicalRSI/__init__.py                     |      1 -
+ .../robodojo/xpolicylab_policy/__init__.py         |      1 -
+ scripts/RoboDojo/download_robodojo_data.sh         |     11 +-
+ tests/test_action_contracts.py                     |    277 +
+ tests/test_adapter_deploy_loops.py                 |    411 +
+ tests/test_checkpoint_resolver.py                  |     77 +
+ tests/test_debug_closed_loop.py                    |    170 +
+ tests/test_mem0_action_validation.py               |    297 +
+ tests/test_observation_decoding.py                 |    102 +
+ tests/test_trajectory_loading.py                   |     62 +
+ tests/test_ws_sessions.py                          |    313 +
+ utils/action_chunks.py                             |    174 +
+ utils/checkpoint_resolver.py                       |     10 +-
+ utils/debug_env_client.py                          |    118 +-
+ utils/get_action_dim.sh                            |      9 +-
+ utils/load_file.py                                 |     14 +-
+ utils/process_data.py                              |     54 +-
+ utils/run_debug_env_client.sh                      |     11 +
+ 2600 files changed, 3119209 insertions(+), 121196 deletions(-)

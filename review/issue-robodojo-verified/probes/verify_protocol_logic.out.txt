@@ -1,0 +1,397 @@
+[SeedManager] init_eval resume filter: excluded=2 remaining=3/5
+[SeedManager] init_eval resume filter: excluded=3 remaining=2/5
+{
+  "seed_manager": {
+    "max_count_none": {
+      "c3af1ac_round1": [
+        0,
+        1,
+        2
+      ],
+      "c3af1ac_round2_tail": [
+        3,
+        4,
+        4
+      ],
+      "d419d61_round1": [
+        0,
+        1,
+        2
+      ],
+      "d419d61_round2_tail": [
+        3,
+        4,
+        null
+      ]
+    },
+    "max_count_bounded": {
+      "c3af1ac_round1": [
+        0,
+        1,
+        2
+      ],
+      "c3af1ac_round2_tail": [
+        3,
+        4
+      ],
+      "d419d61_round1": [
+        0,
+        1,
+        2
+      ],
+      "d419d61_round2_tail": [
+        3,
+        4
+      ]
+    },
+    "resume_seed_list": {
+      "c3af1ac_after_completed0_abandoned1": [
+        2,
+        3,
+        4
+      ],
+      "d419d61_after_completed0_abandoned1_unstable2": [
+        3,
+        4
+      ]
+    }
+  },
+  "reward_manager_get_score": {
+    "case1_normal_fail_at_100_tier": {
+      "get_score_no_arg": [
+        50.0,
+        50.0
+      ],
+      "get_score_with_reward_lst": [
+        50.0,
+        50.0
+      ]
+    },
+    "case2_get_reward_never_called": {
+      "get_score_no_arg": [
+        100.0,
+        0.0
+      ],
+      "get_score_with_reward_lst": [
+        50.0,
+        0.0
+      ]
+    },
+    "case3_unended_env_with_initial_success_sentinel": {
+      "get_score_no_arg": [
+        50.0,
+        0.0
+      ],
+      "get_score_with_raw_env_success": [
+        100.0,
+        0.0
+      ],
+      "get_score_with_end_flag_and_success": [
+        50.0,
+        0.0
+      ]
+    },
+    "case4a_step_after_last_get_reward_for_slot": {
+      "cached_before_step2": [
+        50.0,
+        0.0
+      ],
+      "get_score_no_arg_stale_cache": [
+        30.0,
+        0.0
+      ],
+      "get_score_with_reward_lst_live": [
+        60.0,
+        0.0
+      ]
+    },
+    "case4b_external_success_false_after_cached_100": {
+      "get_score_no_arg": [
+        100.0,
+        0.0
+      ],
+      "get_score_with_reward_lst": [
+        50.0,
+        0.0
+      ]
+    }
+  },
+  "physx_and_exception_paths": {
+    "scenario_a_slot0_unstable_slot1_broken_queue_has_12": {
+      "c3af1ac_new_batch": [
+        10,
+        12
+      ],
+      "d419d61_new_batch": [
+        null,
+        12
+      ],
+      "adapter_rerun": [
+        10,
+        12
+      ]
+    },
+    "scenario_b_slot0_unstable_slot1_broken_queue_empty": {
+      "d419d61_new_batch": [
+        null,
+        null
+      ],
+      "d419d61_retry_round": false,
+      "adapter_self_rerun": [
+        10,
+        null
+      ]
+    },
+    "scenario_c_inactive_none_slot_broken": {
+      "c3af1ac_new_batch_infinite_retry": [
+        48,
+        null
+      ],
+      "d419d61_active_bad": [],
+      "adapter_filtered_broken": [],
+      "adapter_falls_through_to_failed_resets": true
+    },
+    "scenario_d_record_batch_failure_on_value_error": {
+      "c3af1ac_counted_records": [],
+      "d419d61_counted_records": [
+        {
+          "layout_id": 11,
+          "success": false,
+          "score": 0.0,
+          "error": "ValueError: invalid action"
+        },
+        {
+          "layout_id": 12,
+          "success": false,
+          "score": 0.0,
+          "error": "ValueError: invalid action"
+        }
+      ],
+      "d419d61_fail_nums_delta": 2,
+      "adapter_result": "EpisodeSkipped(layout_ids=[10, 11, 12]), _failed_resets += 1"
+    }
+  },
+  "vlm_rubric_and_assets": {
+    "configured_rubric_task_count": 14,
+    "configured_rubric_tasks": [
+      "align_blocks",
+      "fasten_screws",
+      "fold_clothes",
+      "fold_clothes_random",
+      "organize_table",
+      "pick_from_conveyor_by_image",
+      "play_Xylophone",
+      "pour_balls_into_vase",
+      "pour_by_language",
+      "push_T",
+      "push_T_random",
+      "put_bottles_into_dustbin",
+      "sweep_blocks",
+      "sweep_blocks_random"
+    ],
+    "completion_rubric_tasks": [
+      "pick_from_conveyor_by_image",
+      "play_Xylophone",
+      "pour_by_language"
+    ],
+    "task_details": {
+      "align_blocks": {
+        "is_completion_rubric": false,
+        "criterion_ids": [
+          "allowed_tool_contact",
+          "no_gripper_shortcut",
+          "no_prearranged_state"
+        ]
+      },
+      "fasten_screws": {
+        "is_completion_rubric": false,
+        "criterion_ids": [
+          "no_forceful_ramming"
+        ]
+      },
+      "fold_clothes": {
+        "is_completion_rubric": false,
+        "criterion_ids": [
+          "sleeves_before_bottom_fold",
+          "fabric_contact",
+          "no_pre_folded_shortcut"
+        ]
+      },
+      "fold_clothes_random": {
+        "is_completion_rubric": false,
+        "criterion_ids": [
+          "random_garment_sequence",
+          "sleeves_before_bottom_fold",
+          "no_dragging_shortcut"
+        ]
+      },
+      "organize_table": {
+        "is_completion_rubric": false,
+        "criterion_ids": [
+          "individual_object_transfer",
+          "keyboard_frame_push",
+          "no_object_shortcut"
+        ]
+      },
+      "pick_from_conveyor_by_image": {
+        "is_completion_rubric": true,
+        "criterion_ids": [
+          "target_in_raised_basket",
+          "no_extra_conveyor_pick"
+        ]
+      },
+      "play_Xylophone": {
+        "is_completion_rubric": true,
+        "criterion_ids": [
+          "left_to_right_key_order"
+        ]
+      },
+      "pour_balls_into_vase": {
+        "is_completion_rubric": false,
+        "criterion_ids": [
+          "cup_tilt_flow",
+          "no_side_dump"
+        ]
+      },
+      "pour_by_language": {
+        "is_completion_rubric": true,
+        "criterion_ids": [
+          "uninterrupted_bottles",
+          "complete_transfers",
+          "settle_and_reset"
+        ]
+      },
+      "push_T": {
+        "is_completion_rubric": false,
+        "criterion_ids": [
+          "allowed_table_push",
+          "stem_crossbar_alignment"
+        ]
+      },
+      "push_T_random": {
+        "is_completion_rubric": false,
+        "criterion_ids": [
+          "random_target_identity",
+          "push_only_contact"
+        ]
+      },
+      "put_bottles_into_dustbin": {
+        "is_completion_rubric": false,
+        "criterion_ids": [
+          "individual_grasp_lower_release",
+          "side_bottle_method"
+        ]
+      },
+      "sweep_blocks": {
+        "is_completion_rubric": false,
+        "criterion_ids": [
+          "brush_contact_only",
+          "no_object_shortcut"
+        ]
+      },
+      "sweep_blocks_random": {
+        "is_completion_rubric": false,
+        "criterion_ids": [
+          "random_brush_route",
+          "random_sweep_method"
+        ]
+      }
+    },
+    "cli_skip_update_on_error_default": true,
+    "evaluate_run_skip_update_on_error_default": true,
+    "cli_defaults_subset": {
+      "sample_fraction": 0.1,
+      "view_policy": "strict",
+      "max_tokens": 1800,
+      "timeout": 300.0,
+      "only_sim_success": false,
+      "skip_update_on_error": true
+    },
+    "final_decision_matrix": {
+      "procedural_sim_success_rubric_pass": [
+        "pass",
+        true,
+        1.0,
+        "simulator_and_rubric_pass"
+      ],
+      "procedural_sim_success_rubric_fail_no_violation": [
+        "fail",
+        false,
+        0.0,
+        "rubric_not_pass"
+      ],
+      "procedural_sim_success_rubric_uncertain": [
+        "uncertain",
+        false,
+        0.0,
+        "rubric_uncertain"
+      ],
+      "procedural_sim_fail_partial_rubric_fail_no_violation": [
+        "fail",
+        false,
+        0.6,
+        "simulator_not_success"
+      ],
+      "procedural_sim_fail_partial_rubric_fail_with_violation": [
+        "fail",
+        false,
+        0.0,
+        "simulator_not_success_and_rubric_fail"
+      ],
+      "completion_sim_success_rubric_pass": [
+        "pass",
+        true,
+        1.0,
+        "full_task_rubric_pass"
+      ],
+      "completion_sim_success_rubric_fail_no_violation": [
+        "fail",
+        false,
+        0.0,
+        "full_task_rubric_fail"
+      ],
+      "completion_sim_success_rubric_uncertain": [
+        "uncertain",
+        true,
+        1.0,
+        "rubric_uncertain"
+      ],
+      "completion_sim_fail_partial_rubric_fail_no_violation": [
+        "fail",
+        false,
+        0.5,
+        "full_task_rubric_fail"
+      ],
+      "completion_sim_fail_partial_rubric_fail_with_violation": [
+        "fail",
+        false,
+        0.0,
+        "full_task_rubric_fail"
+      ]
+    },
+    "video_filename_regex_matches": {
+      "episode_0000000_cam_head_success.mp4": {
+        "episode": "0000000",
+        "camera": "head",
+        "suffix": ".mp4"
+      },
+      "episode_0000000_cam_left_wrist_success.mp4": {
+        "episode": "0000000",
+        "camera": "left_wrist",
+        "suffix": ".mp4"
+      },
+      "episode_0000000_cam_right_wrist_success.mp4": {
+        "episode": "0000000",
+        "camera": "right_wrist",
+        "suffix": ".mp4"
+      },
+      "task0000_ep0000_success.mp4": null
+    },
+    "check_assets_defaults": {
+      "DEFAULT_HF_ENDPOINT": "https://huggingface.co",
+      "DEFAULT_HF_REPO_ID": "RoboDojo-Benchmark/RoboDojo",
+      "DEFAULT_HF_REVISION": "main",
+      "VERSION_FILENAME": "ASSET_VERSION.json"
+    }
+  }
+}

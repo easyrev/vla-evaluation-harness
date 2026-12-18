@@ -1,0 +1,959 @@
+diff --git a/client_server/ws/model_server.py b/client_server/ws/model_server.py
+index 0977c78d..318fb642 100644
+--- a/client_server/ws/model_server.py
++++ b/client_server/ws/model_server.py
+@@ -4,6 +4,7 @@ from __future__ import annotations
+ 
+ import argparse
+ import asyncio
++import hashlib
+ import importlib
+ import inspect
+ import logging
+@@ -17,6 +18,7 @@ from uuid import uuid4
+ import yaml
+ from websockets.asyncio.server import Server, ServerConnection, serve
+ from websockets.exceptions import ConnectionClosed
++from websockets.protocol import State
+ 
+ from client_server.ws.protocol.codec import decode_envelope, decode_frame, encode_frame
+ from client_server.ws.protocol.exceptions import ErrorCode, WsError
+@@ -81,16 +83,22 @@ class PolicyServer:
+     # refuses to continue if a reconnect lands on a different process (a
+     # restarted server lost the model state and this cache).
+     _instance_id: str = field(default_factory=lambda: uuid4().hex, init=False)
+-    # request_id -> (request type, response frame), for exactly-once semantics
+-    # across client reconnect retries (the client reuses the request_id when
+-    # retrying). The request type is kept to detect id reuse across types.
+-    _response_cache: OrderedDict[str, tuple[MessageType, Frame]] = field(
++    # One process serves one evaluation, even across reconnects. Only one live
++    # connection may issue requests; batching stays within that connection.
++    _evaluation_id: str | None = field(default=None, init=False)
++    _active_connection: ServerConnection | None = field(
++        default=None, init=False, repr=False
++    )
++    # request_id -> (request fingerprint, encoded response), for replay within
++    # the bounded cache window (the client reuses the request_id).
++    # The fingerprint binds the id to its content and trial context.
++    _response_cache: OrderedDict[str, tuple[bytes, bytes]] = field(
+         default_factory=OrderedDict, init=False, repr=False
+     )
+-    # request_id -> (request type, running execution). A retry can arrive while
+-    # the original attempt is STILL executing (e.g. long inference on the old
+-    # connection); the duplicate awaits the same task instead of running twice.
+-    _inflight: dict[str, tuple[MessageType, asyncio.Task[Frame | None]]] = field(
++    # request_id -> (request fingerprint, running execution). A retry can arrive
++    # while the original attempt is STILL executing (e.g. long inference on the
++    # old connection); the duplicate awaits that task instead of running twice.
++    _inflight: dict[str, tuple[bytes, asyncio.Task[Frame | None]]] = field(
+         default_factory=dict, init=False, repr=False
+     )
+ 
+@@ -122,7 +130,7 @@ class PolicyServer:
+         # the server can leave them running; drain them instead of letting the
+         # loop tear down pending tasks. Bounded: a model call that hangs must
+         # not turn stop() into a hang too.
+-        inflight = [task for _type, task in self._inflight.values()]
++        inflight = [task for _fingerprint, task in self._inflight.values()]
+         if inflight:
+             _done, still_running = await asyncio.wait(
+                 inflight, timeout=_SHUTDOWN_DRAIN_TIMEOUT_S
+@@ -165,11 +173,9 @@ class PolicyServer:
+                 try:
+                     data = encode_frame(response)
+                 except Exception as exc:
+-                    # A result the codec cannot serialize (e.g. a torch tensor
+-                    # returned by the model) must fail loudly: without a reply
+-                    # the client would stall for its full request timeout. The
+-                    # unencodable response was already cached, so overwrite it
+-                    # too, or retries would replay the same poisoned entry.
++                    # Defensive fallback: process_frame normally validates the
++                    # response when caching it. Replace the cache entry too so
++                    # a retry gets the same error instead of an invalid result.
+                     logger.exception("policy server response is not serializable")
+                     response = self._error_reply(
+                         frame,
+@@ -177,7 +183,7 @@ class PolicyServer:
+                         f"response is not msgpack-serializable: {exc}",
+                     )
+                     self._cache_response(
+-                        frame.request_id, frame.message_type, response
++                        frame.request_id, self._request_fingerprint(frame), response
+                     )
+                     data = encode_frame(response)
+                 async with send_lock:
+@@ -205,6 +211,29 @@ class PolicyServer:
+                         websocket, send_lock, bytes(raw), exc
+                     )
+                     continue
++                try:
++                    self._validate_evaluation(frame)
++                    if (
++                        self._active_connection not in (None, websocket)
++                        and self._active_connection.state is not State.CLOSED
++                    ):
++                        raise WsError(
++                            ErrorCode.INVALID_FRAME,
++                            "Another connection is serving this evaluation; "
++                            "disconnect it before reconnecting.",
++                            details={"retryable": True},
++                        )
++                    # At the backpressure limit the old handler may still be
++                    # awaiting a model call after its socket has closed. Let a
++                    # reconnect take over without waiting for that call; request
++                    # IDs still deduplicate its in-flight execution.
++                    self._active_connection = websocket
++                except WsError as exc:
++                    response = self._error_reply(frame, exc.code, exc.message, exc.details)
++                    data = encode_frame(response)
++                    async with send_lock:
++                        await websocket.send(data)
++                    continue
+                 if len(pending) >= _MAX_INFLIGHT_RESPONSES:
+                     # Backpressure: process inline instead of queuing yet
+                     # another task for an overwhelmed connection.
+@@ -217,6 +246,10 @@ class PolicyServer:
+             # Routine for dropped/restarted clients; not a handler failure.
+             logger.debug("policy client disconnected")
+         finally:
++            if self._active_connection is websocket:
++                # Release the connection before draining old calls so a reconnect
++                # can await their cached/in-flight results without a second run.
++                self._active_connection = None
+             if pending:
+                 # Let responses finish so their results land in the replay
+                 # cache for the client's retry — but bounded, so a hung model
+@@ -268,62 +301,82 @@ class PolicyServer:
+         except Exception:
+             logger.debug("failed to send invalid-frame error reply", exc_info=True)
+ 
++    def _validate_evaluation(self, frame: Frame) -> None:
++        if not frame.evaluation_id.strip():
++            raise WsError(ErrorCode.INVALID_FRAME, "evaluation_id must not be empty")
++        if self._evaluation_id is None:
++            self._evaluation_id = frame.evaluation_id
++        elif frame.evaluation_id != self._evaluation_id:
++            raise WsError(
++                ErrorCode.INVALID_FRAME,
++                "This server belongs to another evaluation. Start a separate "
++                "server; reconnects must retain the original evaluation_id.",
++            )
++
++    @staticmethod
++    def _request_fingerprint(frame: Frame) -> bytes:
++        request = frame.to_wire_dict()
++        request.pop("sent_at", None)  # A retry has a new transmission time.
++        return hashlib.sha256(encode_frame(request)).digest()
++
+     def _cache_response(
+-        self, request_id: str, msg_type: MessageType, response: Frame
++        self, request_id: str, fingerprint: bytes, response: Frame
+     ) -> None:
+         cache = self._response_cache
+-        cache[request_id] = (msg_type, response)
++        cache[request_id] = (fingerprint, encode_frame(response))
+         cache.move_to_end(request_id)
+         while len(cache) > _RESPONSE_CACHE_SIZE:
+             cache.popitem(last=False)
+ 
+-    def _reused_id_error(self, frame: Frame, original: MessageType) -> Frame:
++    def _reused_id_error(self, frame: Frame) -> Frame:
+         logger.error(
+-            "request_id %s reused for %s after %s; refusing to answer",
+-            frame.request_id,
+-            frame.message_type.value,
+-            original.value,
++            "request_id %s reused with different content or context", frame.request_id
+         )
+         return self._error_reply(
+             frame,
+             ErrorCode.INVALID_FRAME,
+-            f"request_id already used for a {original.value} request; "
+-            f"request ids must be unique per request",
++            "request_id already used with different request content or context; "
++            "request ids must be unique per request",
+         )
+ 
+     async def process_frame(self, frame: Frame) -> Frame | None:
+-        # Exactly-once replay: a client that lost the response to a request
++        try:
++            self._validate_evaluation(frame)
++            fingerprint = self._request_fingerprint(frame)
++        except WsError as exc:
++            return self._error_reply(frame, exc.code, exc.message)
++        # Bounded replay: a client that lost the response to a request
+         # (connection dropped mid-flight) retries with the SAME request_id;
+         # answer from the cache instead of executing the call a second time.
+         cached = self._response_cache.get(frame.request_id)
+         if cached is not None:
+-            original_type, response = cached
+-            if original_type != frame.message_type:
++            original_fingerprint, response = cached
++            if original_fingerprint != fingerprint:
+                 # Replaying a mismatched response would be worse than failing.
+-                return self._reused_id_error(frame, original_type)
++                return self._reused_id_error(frame)
+             self._response_cache.move_to_end(frame.request_id)
+             logger.info(
+                 "duplicate request %s (%s); replaying cached response",
+                 frame.request_id,
+                 frame.message_type.value,
+             )
+-            return response
+-        return await self._execute_once(frame)
++            return decode_envelope(response)
++        return await self._execute_once(frame, fingerprint)
+ 
+-    async def _execute_once(self, frame: Frame) -> Frame | None:
++    async def _execute_once(self, frame: Frame, fingerprint: bytes) -> Frame | None:
+         entry = self._inflight.get(frame.request_id)
+         if entry is not None:
+-            original_type, task = entry
+-            if original_type != frame.message_type:
+-                return self._reused_id_error(frame, original_type)
++            original_fingerprint, task = entry
++            if original_fingerprint != fingerprint:
++                return self._reused_id_error(frame)
+             logger.info(
+                 "request %s (%s) already in flight; awaiting its result",
+                 frame.request_id,
+                 frame.message_type.value,
+             )
+         else:
+-            task = asyncio.create_task(self._execute_frame(frame))
+-            self._inflight[frame.request_id] = (frame.message_type, task)
++            task = asyncio.create_task(self._execute_frame(frame, fingerprint))
++            self._inflight[frame.request_id] = (fingerprint, task)
+             task.add_done_callback(
+                 lambda _t, rid=frame.request_id: self._inflight.pop(rid, None)
+             )
+@@ -331,7 +384,7 @@ class PolicyServer:
+         # must not kill the shared execution for the other waiter.
+         return await asyncio.shield(task)
+ 
+-    async def _execute_frame(self, frame: Frame) -> Frame | None:
++    async def _execute_frame(self, frame: Frame, fingerprint: bytes) -> Frame | None:
+         try:
+             response = await self._dispatch_frame(frame)
+         except WsError as exc:
+@@ -350,7 +403,16 @@ class PolicyServer:
+             logger.exception("policy server request failed")
+             response = self._error_reply(frame, ErrorCode.INTERNAL, str(exc))
+         if response is not None:
+-            self._cache_response(frame.request_id, frame.message_type, response)
++            try:
++                self._cache_response(frame.request_id, fingerprint, response)
++            except Exception as exc:
++                logger.exception("policy server response is not serializable")
++                response = self._error_reply(
++                    frame,
++                    ErrorCode.INTERNAL,
++                    f"response is not msgpack-serializable: {exc}",
++                )
++                self._cache_response(frame.request_id, fingerprint, response)
+         return response
+ 
+     def _reply(
+@@ -395,9 +457,16 @@ class PolicyServer:
+             return await result
+         return result
+ 
++    @staticmethod
++    def _snapshot_result(result: Any) -> Any:
++        # Copy through the wire codec while holding the model lock. This handles
++        # nested arrays and tensors before another call reuses their buffers.
++        return decode_frame(encode_frame({"result": result}))["result"]
++
+     async def _call_model_method(self, method, *args: Any) -> Any:
+         async with self._model_lock:
+-            return await self._invoke_method(method, *args)
++            result = await self._invoke_method(method, *args)
++            return self._snapshot_result(result)
+ 
+     async def _dispatch_frame(self, frame: Frame) -> Frame | None:
+         if frame.message_type == MessageType.HELLO:
+@@ -560,6 +629,7 @@ class PolicyServer:
+                             "model must implement update_obs()/get_action() or infer(observation)"
+                         )
+                     result = await self._invoke_method(infer, observation)
++                result = self._snapshot_result(result)
+         except Exception as exc:
+             raise WsError(ErrorCode.INFER_FAILED, str(exc)) from exc
+ 
+diff --git a/client_server/ws/protocol/client.py b/client_server/ws/protocol/client.py
+index c2bcc162..78d1aac6 100644
+--- a/client_server/ws/protocol/client.py
++++ b/client_server/ws/protocol/client.py
+@@ -305,6 +305,14 @@ class PolicyEvalClient:
+             except Exception as exc:
+                 last_err = exc
+                 await self._reset_connection_state()
++                if (
++                    isinstance(exc, WsError)
++                    and exc.code == ErrorCode.INVALID_FRAME
++                    and not exc.details.get("retryable")
++                ):
++                    # Evaluation conflicts are permanent; a closing connection
++                    # can still be retried within the normal reconnect budget.
++                    raise
+                 out_of_time = (
+                     deadline is not None
+                     and asyncio.get_running_loop().time() >= deadline
+diff --git a/policy/Pi_05/deploy.py b/policy/Pi_05/deploy.py
+index 4154cfe6..a4ce8087 100644
+--- a/policy/Pi_05/deploy.py
++++ b/policy/Pi_05/deploy.py
+@@ -1,3 +1,6 @@
++from XPolicyLab.utils.action_chunks import validate_action_batch, validate_action_chunk
++
++
+ def eval_one_episode(TASK_ENV, model_client):
+ 
+     model_client.call(func_name="reset") # reset policy
+@@ -6,6 +9,7 @@ def eval_one_episode(TASK_ENV, model_client):
+         obs = TASK_ENV.get_obs() # Get Observation
+         model_client.call(func_name="update_obs", obs=obs)  # Update Observation
+         actions = model_client.call(func_name="get_action") # Get Action according to observation chunk
++        validate_action_chunk(actions, TASK_ENV)
+ 
+         for action_idx, action in enumerate(actions):
+             TASK_ENV.take_action(action)
+@@ -22,11 +26,13 @@ def eval_one_episode_batch(TASK_ENV, model_client):
+ 
+     while not TASK_ENV.is_episode_end(): # Check whether the episode ends
+         env_idx_list = TASK_ENV.get_running_env_idx_list() # Get Running Environment Index List
++        if len(env_idx_list) == 0:
++            break
+         obs_list = TASK_ENV.get_obs_batch(env_idx_list) # Get Observation
+         model_client.call(func_name="update_obs_batch", obs=obs_list)
+         actions = model_client.call(func_name="get_action_batch", obs=env_idx_list)  # Get Action according to observation chunk
+ 
+-        chunk_size = len(actions[0]) # Get the chunk size
++        chunk_size = validate_action_batch(actions, len(env_idx_list), TASK_ENV) # Get the chunk size
+         for action_idx in range(chunk_size): # Iterate over the action chunk
+             current_action_list = [env_actions[action_idx] for env_actions in actions] # Get the current action list
+             TASK_ENV.take_action_batch(current_action_list, env_idx_list) # Take the action
+@@ -39,4 +45,6 @@ def eval_one_episode_batch(TASK_ENV, model_client):
+ 
+             actions = [actions[i] for i in active_batch_idx] # Get the active action list
+             env_idx_list = [env_idx_list[i] for i in active_batch_idx] # Get the active environment index list
++            if not env_idx_list:
++                break
+             model_client.call(func_name="update_obs_batch", obs=TASK_ENV.get_obs_batch(env_idx_list)) # Update the observation
+\ No newline at end of file
+diff --git a/utils/action_chunks.py b/utils/action_chunks.py
+new file mode 100644
+index 00000000..68d828af
+--- /dev/null
++++ b/utils/action_chunks.py
+@@ -0,0 +1,174 @@
++"""Structural checks for policy responses that are ready to execute."""
++
++import sys
++
++import numpy as np
++
++
++_warned_default_action_type = False
++
++
++def _schema_for_env(env):
++    dims = getattr(env, "robot_action_dim_info", None)
++    if not isinstance(dims, dict):
++        return None
++    cfg = getattr(env, "deploy_cfg", {}) or {}
++    # These embodiments include base and body fields beyond arm/ee dimensions.
++    if str(cfg.get("env_cfg_type", "")).lower() in {"m92uw", "mobile_m92uw", "mobile"}:
++        return None
++    action_type = getattr(env, "action_type", None) or cfg.get("action_type")
++    if not action_type:
++        action_type = "joint"
++        global _warned_default_action_type
++        if not _warned_default_action_type:
++            print(
++                "\033[93m[WARN] action_type is not set; defaulting to 'joint'. "
++                "Set action_type='ee' explicitly for end-effector pose actions.\033[0m",
++                file=sys.stderr, flush=True,
++            )
++            _warned_default_action_type = True
++    from XPolicyLab.utils.process_data import get_robot_state_schema
++    return get_robot_state_schema(action_type, dims)
++
++
++def _finite_numeric(value):
++    array = np.asarray(value)
++    return array.size > 0 and array.dtype.kind in "iuf" and np.isfinite(array).all()
++
++
++def validate_action_chunk(actions, env=None):
++    """Accept a non-empty sequence of control steps."""
++    schema = _schema_for_env(env)
++    if isinstance(actions, np.ndarray):
++        if actions.ndim != 2 or not all(actions.shape) or not _finite_numeric(actions):
++            raise ValueError("Expected a non-empty numeric (steps, action_dim) action chunk")
++        if schema and actions.shape[-1] != sum(schema.values()):
++            raise ValueError("Packed action chunk width does not match robot dimensions")
++        return
++    if not isinstance(actions, (list, tuple)) or not actions:
++        raise ValueError("Expected a non-empty action chunk")
++    for step in actions:
++        if isinstance(step, dict) and step:
++            if schema:
++                _validate_robot_fields(step, env.robot_action_dim_info, schema)
++            else:
++                if not all(_finite_numeric(value) for value in step.values()):
++                    raise ValueError("Action chunk contains an empty, nonnumeric or nonfinite field")
++                validate_dict = getattr(env, "validate_action_dict", None)
++                if callable(validate_dict):
++                    validate_dict(step)
++            continue
++        if isinstance(step, (list, tuple, np.ndarray)):
++            vector = np.asarray(step)
++            if vector.ndim == 1 and _finite_numeric(vector):
++                if schema and vector.size != sum(schema.values()):
++                    raise ValueError("Packed action chunk width does not match robot dimensions")
++                continue
++        raise ValueError("Action chunk contains an invalid control step")
++
++
++def validate_action_batch(chunks, num_envs, env=None, *, require_equal_horizon=True):
++    """Validate every chunk before execution and return the executable horizon.
++
++    Loops that already execute only a common prefix can opt out of equal lengths.
++    The entire response is still checked, including any unused suffix.
++    """
++    if isinstance(chunks, np.ndarray):
++        if (chunks.ndim != 3 or chunks.shape[0] != num_envs
++                or not all(chunks.shape) or chunks.dtype.kind not in "iuf"):
++            raise ValueError("Expected a numeric (active_envs, steps, action_dim) action batch")
++        schema = _schema_for_env(env)
++        if not np.isfinite(chunks).all() or (schema and chunks.shape[-1] != sum(schema.values())):
++            raise ValueError("Invalid packed action batch values or robot dimensions")
++        return chunks.shape[1]
++    if not isinstance(chunks, (list, tuple)) or not chunks or len(chunks) != num_envs:
++        raise ValueError(f"Expected one action chunk per active environment ({num_envs})")
++    for chunk in chunks:
++        validate_action_chunk(chunk, env)
++    horizon = len(chunks[0])
++    if require_equal_horizon and any(len(chunk) != horizon for chunk in chunks):
++        raise ValueError("Batched action chunks must have the same length")
++    return min(map(len, chunks))
++
++
++def validate_action_prediction(actions, *, action_dim, min_steps=1, output_dtype=None):
++    """Check raw predictions before smoothing or padding can hide missing steps.
++
++    Accept one vector, a chunk, or a single-row batch without modifying the input.
++    The caller supplies the model's dimensions and the number of steps it will use.
++    """
++    array = np.asarray(actions)
++    if array.ndim == 1:
++        array = array.reshape(1, -1)
++    elif array.ndim == 3 and array.shape[0] == 1:
++        array = array[0]
++    validate_action_chunk(array)
++    if min_steps <= 0 or action_dim <= 0:
++        raise ValueError("Prediction dimensions and minimum horizon must be positive")
++    if array.shape[0] < min_steps or array.shape[1] != action_dim:
++        raise ValueError(
++            f"Expected at least {min_steps} predicted steps of width {action_dim}; got {array.shape}"
++        )
++    if output_dtype is not None:
++        with np.errstate(over="ignore", invalid="ignore"):
++            if not np.isfinite(array.astype(output_dtype)).all():
++                raise ValueError(f"Predictions must be representable as finite {np.dtype(output_dtype)} values")
++
++
++def validate_robot_state_dict(state_dict: dict, robot_action_dim_info: dict, action_type: str = "joint") -> None:
++    """
++    Validate complete action fields, dimensions and finite numeric values.
++
++    Args:
++        state_dict: Action dictionary for one environment.
++        robot_action_dim_info: {
++            "arm_dim": [...],
++            "ee_dim": [...],
++        }
++        action_type: 'joint' or 'ee'.
++
++    Raises:
++        KeyError: if required keys are missing
++        ValueError: if unexpected keys, wrong dimensions or non-finite values are found
++        TypeError: if values are not real numeric arrays or sequences
++    """
++    from XPolicyLab.utils.process_data import get_robot_state_schema
++    expected = get_robot_state_schema(action_type, robot_action_dim_info)
++    _validate_robot_fields(state_dict, robot_action_dim_info, expected)
++
++
++def _validate_robot_fields(state_dict, robot_action_dim_info, expected):
++    from XPolicyLab.utils.process_data import normalize_robot_state_keys
++    state_dict = normalize_robot_state_keys(state_dict, robot_action_dim_info)
++    missing_keys = [key for key in expected if key not in state_dict]
++    if missing_keys:
++        raise KeyError(f"Missing action keys: {missing_keys}")
++    unexpected_keys = [k for k in state_dict if k not in expected]
++
++    if unexpected_keys:
++        raise ValueError(f"Unexpected state keys: {unexpected_keys}")
++
++    for key, expected_dim in expected.items():
++        value = state_dict[key]
++
++        if not isinstance(value, (np.ndarray, list, tuple)):
++            raise TypeError(
++                f"state_dict['{key}'] must be array-like, got {type(value)}"
++            )
++
++        arr = np.asarray(value)
++        if arr.dtype.kind not in "iuf":
++            raise TypeError(f"state_dict['{key}'] must contain real numbers, got {arr.dtype}")
++        if not np.isfinite(arr).all():
++            raise ValueError(f"state_dict['{key}'] contains NaN or infinity")
++
++        if arr.ndim != 1:
++            raise ValueError(
++                f"state_dict['{key}'] must be 1D, got shape {arr.shape}"
++            )
++
++        if arr.shape[0] != expected_dim:
++            raise ValueError(
++                f"state_dict['{key}'] dim mismatch: expected {expected_dim}, "
++                f"got shape {arr.shape}"
++            )
+diff --git a/utils/checkpoint_resolver.py b/utils/checkpoint_resolver.py
+index 456d328a..08fc827b 100644
+--- a/utils/checkpoint_resolver.py
++++ b/utils/checkpoint_resolver.py
+@@ -3,7 +3,7 @@
+ Every adapter resolves the checkpoint (run) directory from the deploy config in
+ the same way. Resolution precedence (highest first):
+ 
+-  1. An explicit path key in the deploy config
++  1. The first non-empty explicit path key in the deploy config (exclusive)
+      (``model_path`` / ``checkpoint_path`` / ``ckpt_path`` / ``model_dir`` /
+      ``pretrained_path``).
+   2. ``ckpt_name`` given as a *path* (absolute, or a relative path containing a
+@@ -25,10 +25,13 @@ their per-root logic on top.
+ 
+ from __future__ import annotations
+ 
++import logging
+ import os
+ from pathlib import Path
+ from typing import Any, Optional
+ 
++logger = logging.getLogger(__name__)
++
+ # Deploy-config keys that carry an explicit checkpoint path (highest priority).
+ DEFAULT_EXPLICIT_KEYS = (
+     "model_path",
+@@ -122,11 +125,12 @@ def candidate_checkpoint_roots(
+             seen.add(key)
+             roots.append(candidate)
+ 
+-    # 1. explicit path keys
++    # 1. explicit path keys (the first non-empty path is exclusive)
+     for key in explicit_keys:
+         value = _clean(model_cfg.get(key))
+         if value:
+             add(_as_path(value, base_dir))
++            return roots
+ 
+     ckpt_name = _clean(model_cfg.get("ckpt_name"))
+     is_path = ckpt_name is not None and ckpt_name_is_path(ckpt_name)
+@@ -158,6 +162,7 @@ def resolve_checkpoint_root(
+ ) -> Path:
+     """Resolve the checkpoint root directory (or file) per the shared precedence.
+ 
++    Explicit paths produce one exclusive candidate; only named runs can fall back.
+     Returns the first existing candidate. When ``must_exist`` is False and no
+     candidate exists, returns the highest-priority candidate so callers can raise
+     their own error. Raises ``FileNotFoundError`` (listing what was checked) when
+@@ -172,6 +177,7 @@ def resolve_checkpoint_root(
+     )
+     for candidate in candidates:
+         if candidate.exists():
++            logger.info("Resolved checkpoint root: %s", candidate)
+             return candidate
+     if not must_exist and candidates:
+         return candidates[0]
+diff --git a/utils/debug_env_client.py b/utils/debug_env_client.py
+index 7d7bc7dd..7059221d 100644
+--- a/utils/debug_env_client.py
++++ b/utils/debug_env_client.py
+@@ -2,6 +2,7 @@ import argparse
+ import os
+ import sys
+ from pathlib import Path
++from uuid import uuid4
+ 
+ # client_server/ and the XPolicyLab package are both rooted at the checkout;
+ # insert it so this script also works when invoked directly by path.
+@@ -12,18 +13,24 @@ if str(_XPOLICYLAB_ROOT) not in sys.path:
+ import numpy as np
+ 
+ from client_server.tcp.model_client import ModelClient
+-from XPolicyLab.utils.process_data import encode_image_bit, get_robot_action_dim_info
++from XPolicyLab.utils.action_chunks import validate_robot_state_dict
++from XPolicyLab.utils.process_data import (
++    encode_image_bit, get_batch_size, get_robot_action_dim_info,
++)
+ 
+-Batch_Size = 10
+ 
+ class TestEnv:
+     def __init__(self, deploy_cfg):
+         self.success_num, self.episode_num = 0, 0
+         self._stop_check = None
+         self.deploy_cfg = deploy_cfg
++        self.action_type = deploy_cfg.get("action_type", "joint")
+         self.episode_step_limit = 20
+         self.obs_encoded = deploy_cfg.get('obs_encoded', False)
+         env_cfg_type = deploy_cfg['env_cfg_type']
++        self.batch_size = get_batch_size(env_cfg_type) if deploy_cfg.get("eval_batch") else 1
++        if type(self.batch_size) is not int or self.batch_size < 1:
++            raise ValueError(f"Expected scene.num_envs to be a positive integer, got {self.batch_size!r}")
+         self.robot_action_dim_info = get_robot_action_dim_info(env_cfg_type)
+ 
+         if deploy_cfg.get("protocol", "ws") == "ws":
+@@ -199,15 +206,16 @@ class TestEnv:
+ 
+     def take_action(self, action):
+         print(f"[TestEnv] Action Step: {self.episode_step} / {self.episode_step_limit} (step_limit)")
++        validate_robot_state_dict(action, self.robot_action_dim_info, self.action_type)
+         self.episode_step += 1
+-        validate_robot_state_dict(action, self.robot_action_dim_info)
+ 
+     def take_action_batch(self, action_list, env_idx_list):
+         print(f"[TestEnv] Action Step: {self.episode_step} / {self.episode_step_limit} (step_limit)")
+-        self.episode_step += 1
+-        assert len(action_list) == len(env_idx_list), f"action num != env num: {len(action_list)} != {len(env_idx_list)}"
++        if not action_list or len(action_list) != len(env_idx_list):
++            raise ValueError("A non-empty action batch must match the active environment indices.")
+         for action in action_list:
+-            validate_robot_state_dict(action, self.robot_action_dim_info)
++            validate_robot_state_dict(action, self.robot_action_dim_info, self.action_type)
++        self.episode_step += 1
+ 
+     def is_episode_end(self):
+         if self._stop_check is not None and self._stop_check():
+@@ -220,101 +228,8 @@ class TestEnv:
+         print("[TestEnv] Episode finished")
+ 
+     def get_running_env_idx_list(self):
+-        # For demonstration, we assume all envs are running. Replace with actual logic if needed.
+-        return list(range(Batch_Size))
+-
+-
+-def validate_robot_state_dict(state_dict: dict, robot_action_dim_info: dict) -> None:
+-    """
+-    Validate whether the state_dict keys use the correct prefixes and dimensions.
+-
+-    Args:
+-        state_dict: e.g. demo_obs["state"]
+-        robot_action_dim_info: {
+-            "arm_dim": [...],
+-            "ee_dim": [...],
+-        }
++        return list(range(self.batch_size))
+ 
+-    Raises:
+-        KeyError: if required keys are missing
+-        ValueError: if unexpected keys or wrong dimensions are found
+-        TypeError: if values are not array-like
+-    """
+-    arm_dims = robot_action_dim_info["arm_dim"]
+-    ee_dims = robot_action_dim_info["ee_dim"]
+-
+-    if len(arm_dims) != len(ee_dims):
+-        raise ValueError(
+-            f"robot_action_dim_info mismatch: len(arm_dim)={len(arm_dims)} "
+-            f"!= len(ee_dim)={len(ee_dims)}"
+-        )
+-
+-    arm_count = len(arm_dims)
+-
+-    if arm_count == 1:
+-        expected = {
+-            "arm_joint_state": arm_dims[0],
+-            "ee_joint_state": ee_dims[0],
+-            "ee_pose": 7,
+-            "tcp_pose": 7,
+-            "delta_ee_pose": 7,
+-        }
+-        forbidden_prefixes = ("left_", "right_")
+-
+-    elif arm_count == 2:
+-        expected = {
+-            "left_arm_joint_state": arm_dims[0],
+-            "left_ee_joint_state": ee_dims[0],
+-            "left_ee_pose": 7,
+-            "left_tcp_pose": 7,
+-            "left_delta_ee_pose": 7,
+-            "right_arm_joint_state": arm_dims[1],
+-            "right_ee_joint_state": ee_dims[1],
+-            "right_ee_pose": 7,
+-            "right_tcp_pose": 7,
+-            "right_delta_ee_pose": 7,
+-        }
+-        forbidden_prefixes = ()
+-    else:
+-        raise ValueError(f"Unsupported arm count: {arm_count}")
+-
+-    if forbidden_prefixes:
+-        bad_prefixed_keys = [
+-            k for k in state_dict.keys()
+-            if k.startswith(forbidden_prefixes)
+-        ]
+-        if bad_prefixed_keys:
+-            raise ValueError(
+-                f"Single-arm robot should not contain prefixed keys, "
+-                f"but got: {bad_prefixed_keys}"
+-            )
+-    unexpected_keys = [k for k in state_dict if k not in expected]
+-
+-    if unexpected_keys:
+-        raise ValueError(f"Unexpected state keys: {unexpected_keys}")
+-
+-    for key, expected_dim in expected.items():
+-        if not key in state_dict.keys():
+-            continue
+-        value = state_dict[key]
+-    
+-        if not isinstance(value, (np.ndarray, list, tuple)):
+-            raise TypeError(
+-                f"state_dict['{key}'] must be array-like, got {type(value)}"
+-            )
+-
+-        arr = np.asarray(value)
+-
+-        if arr.ndim != 1:
+-            raise ValueError(
+-                f"state_dict['{key}'] must be 1D, got shape {arr.shape}"
+-            )
+-
+-        if arr.shape[0] != expected_dim:
+-            raise ValueError(
+-                f"state_dict['{key}'] dim mismatch: expected {expected_dim}, "
+-                f"got shape {arr.shape}"
+-            )
+ 
+ def str2bool(v):
+     if isinstance(v, bool):
+@@ -330,12 +245,13 @@ if __name__ == "__main__":
+     parser.add_argument("--bench_name", required=True, type=str)
+     parser.add_argument("--task_name", required=True, type=str)
+     parser.add_argument("--env_cfg_type", type=str, required=True)
++    parser.add_argument("--action_type", choices=("joint", "ee"), default="joint")
+     parser.add_argument("--policy_name", type=str, required=True, help="XPolicyLab module name for deployment")
+     parser.add_argument("--protocol", choices=("legacy_tcp", "ws"), default="ws")
+     parser.add_argument("--host", type=str, default="localhost", help="server host")
+     parser.add_argument("--port", type=int, required=True, help="server port")
+     parser.add_argument("--policy_server_url", type=str)
+-    parser.add_argument("--evaluation_id", type=str, default="debug-eval")
++    parser.add_argument("--evaluation_id", type=str, default=f"debug-{uuid4().hex}")
+     parser.add_argument("--action_case_id", type=str)
+     parser.add_argument("--trial_id", type=str, default="debug-trial")
+     parser.add_argument("--repeat_index", type=int)
+diff --git a/utils/get_action_dim.sh b/utils/get_action_dim.sh
+index b504e25c..dc476967 100644
+--- a/utils/get_action_dim.sh
++++ b/utils/get_action_dim.sh
+@@ -3,16 +3,21 @@ set -e
+ 
+ ROOT_DIR="$1"
+ env_cfg_type="$2"
++action_type="${3:-joint}"
+ 
+ python3 -c '
+ import sys, os, json
+ 
+ root_dir = sys.argv[1]
+ env_cfg_type = sys.argv[2]
++action_type = sys.argv[3]
+ 
+ robot_action_dim_info = json.load(
+     open(os.path.join(root_dir, "XPolicyLab", "utils", "robot", "_robot_info.json"), "r", encoding="utf-8")
+ )[env_cfg_type]
+ 
+-print(sum(robot_action_dim_info["arm_dim"]) + sum(robot_action_dim_info["ee_dim"]))
+-' "${ROOT_DIR}" "${env_cfg_type}"
+\ No newline at end of file
++if action_type not in {"joint", "ee"}:
++    raise ValueError(f"Unsupported action_type: {action_type!r}; expected joint or ee.")
++arm_dim = sum(robot_action_dim_info["arm_dim"]) if action_type == "joint" else 7 * len(robot_action_dim_info["arm_dim"])
++print(arm_dim + sum(robot_action_dim_info["ee_dim"]))
++' "${ROOT_DIR}" "${env_cfg_type}" "${action_type}"
+\ No newline at end of file
+diff --git a/utils/load_file.py b/utils/load_file.py
+index 9a06c676..2ba019d7 100644
+--- a/utils/load_file.py
++++ b/utils/load_file.py
+@@ -1,4 +1,5 @@
+ import h5py
++import numpy as np
+ import yaml
+ 
+ def load_hdf5(path: str) -> dict:
+@@ -8,12 +9,11 @@ def load_hdf5(path: str) -> dict:
+         if isinstance(obj, h5py.Dataset):
+             v = obj[()]
+             if isinstance(v, (bytes, bytearray)):
+-                return v.decode("utf-8", errors="replace")
+-            # numpy scalar -> python scalar
+-            try:
+-                return v.item()
+-            except Exception:
+-                return v
++                try:
++                    return v.decode("utf-8")
++                except UnicodeDecodeError:
++                    return bytes(v)
++            return v.item() if isinstance(v, np.generic) else v
+ 
+         # Group -> dict
+         out = {}
+@@ -38,4 +38,4 @@ def load_json(path: str) -> dict:
+     import json
+     with open(path, "r") as f:
+         data = json.load(f)
+-    return data
+\ No newline at end of file
++    return data
+diff --git a/utils/process_data.py b/utils/process_data.py
+index 53d14cea..82ebe3de 100644
+--- a/utils/process_data.py
++++ b/utils/process_data.py
+@@ -66,7 +66,7 @@ def _get_state_keys(action_type: str, num_arms: int, source_type: str):
+ 
+     source_type='obs' uses singular keys:
+         single-arm:
+-            action_type='joint' -> ['joint_state'], ['ee_joint_state']
++            action_type='joint' -> ['arm_joint_state'], ['ee_joint_state']
+             action_type='ee'    -> ['ee_pose'], ['ee_joint_state']
+         dual-arm:
+             action_type='joint' -> ['left_arm_joint_state', 'right_arm_joint_state'],
+@@ -76,7 +76,7 @@ def _get_state_keys(action_type: str, num_arms: int, source_type: str):
+ 
+     source_type='dataset' uses plural keys:
+         single-arm:
+-            action_type='joint' -> ['joint_states'], ['ee_joint_states']
++            action_type='joint' -> ['arm_joint_states'], ['ee_joint_states']
+             action_type='ee'    -> ['ee_poses'], ['ee_joint_states']
+         dual-arm:
+             action_type='joint' -> ['left_arm_joint_states', 'right_arm_joint_states'],
+@@ -87,7 +87,7 @@ def _get_state_keys(action_type: str, num_arms: int, source_type: str):
+     suffix = "" if source_type == "obs" else "s"
+ 
+     if num_arms == 1:
+-        arm_keys = [f"joint_state{suffix}"] if action_type == "joint" else [f"ee_pose{suffix}"]
++        arm_keys = [f"arm_joint_state{suffix}"] if action_type == "joint" else [f"ee_pose{suffix}"]
+         ee_keys = [f"ee_joint_state{suffix}"]
+     else:
+         if action_type == "joint":
+@@ -109,6 +109,37 @@ def _get_state_keys(action_type: str, num_arms: int, source_type: str):
+     return arm_keys, ee_keys
+ 
+ 
++def get_robot_state_schema(action_type: str, robot_action_dim_info: dict, source_type: str = "obs"):
++    """Return required state fields and widths in packing order."""
++    arm_dims, ee_dims, num_arms = _validate_config(action_type, robot_action_dim_info, source_type)
++    arm_keys, ee_keys = _get_state_keys(action_type, num_arms, source_type)
++    schema = {}
++    for arm_key, ee_key, arm_dim, ee_dim in zip(arm_keys, ee_keys, arm_dims, ee_dims):
++        schema[arm_key] = arm_dim
++        schema[ee_key] = ee_dim
++    return schema
++
++
++def normalize_robot_state_keys(state_dict: dict, robot_action_dim_info: dict, source_type: str = "obs"):
++    """Accept legacy single-arm joint_state(s) at the input boundary."""
++    if not isinstance(state_dict, dict):
++        raise TypeError("Robot state/action must be a dictionary.")
++    if len(robot_action_dim_info["arm_dim"]) != 1:
++        return state_dict
++    suffix = "s" if source_type == "dataset" else ""
++    legacy_key = f"joint_state{suffix}"
++    canonical_key = f"arm_joint_state{suffix}"
++    if legacy_key not in state_dict:
++        return state_dict
++    if canonical_key in state_dict:
++        raise ValueError(
++            f"Ambiguous single-arm keys: both {legacy_key!r} and {canonical_key!r} supplied."
++        )
++    normalized = dict(state_dict)
++    normalized[canonical_key] = normalized.pop(legacy_key)
++    return normalized
++
++
+ def _ensure_valid_state_array(name: str, value, expected_last_dim: int) -> np.ndarray:
+     """Convert value to np.ndarray and validate only the last dimension."""
+     arr = np.asarray(value)
+@@ -140,7 +171,7 @@ def pack_robot_state(
+     if state_type not in obs:
+         raise KeyError(f"Input obs must contain a '{state_type}' field.")
+ 
+-    state_dict = obs[state_type]
++    state_dict = normalize_robot_state_keys(obs[state_type], robot_action_dim_info, source_type)
+ 
+     arm_dims, ee_dims, num_arms = _validate_config(action_type, robot_action_dim_info, source_type)
+     arm_keys, ee_keys = _get_state_keys(action_type, num_arms, source_type)
+@@ -263,11 +294,10 @@ def get_batch_size(env_cfg_type):
+ 
+     return sim_info['scene']['num_envs']
+ 
+-def get_action_dim(env_cfg_type):
+-    env_cfg = load_yaml(os.path.join(os.path.dirname(__file__), "../../env_cfg", f"{env_cfg_type}.yml"))
+-    robot_name = env_cfg['config']['robot']
+-    robot_action_dim_info = load_json(os.path.join(os.path.dirname(__file__), "../../env_cfg/robot", "_robot_info.json"))[robot_name]
+-    return sum(robot_action_dim_info["arm_dim"]) + sum(robot_action_dim_info["ee_dim"])
++def get_action_dim(env_cfg_type, action_type="joint"):
++    """Return the packed action width for the selected robot and action space."""
++    robot_action_dim_info = get_robot_action_dim_info(env_cfg_type)
++    return sum(get_robot_state_schema(action_type, robot_action_dim_info).values())
+ 
+ # Two image bit stream formats exist in XPolicyLab data, and both decode to RGB.
+ #
+@@ -582,6 +612,12 @@ def decode_obs_images(obs):
+     if not isinstance(obs, dict):
+         return obs
+ 
++    # These wire fields contain complete observations too. Other metadata
++    # (including depth, state vectors and arbitrary RPC arguments) is opaque.
++    for key in ("__xpolicylab_batch_observations__", "__g05_history_observations__"):
++        if key in obs:
++            decode_obs_images(obs[key])
++
+     vision = obs.get("vision")
+     if not isinstance(vision, dict):
+         return obs
+diff --git a/utils/run_debug_env_client.sh b/utils/run_debug_env_client.sh
+index 57d52495..5d30cbb9 100644
+--- a/utils/run_debug_env_client.sh
++++ b/utils/run_debug_env_client.sh
+@@ -15,6 +15,16 @@ env_gpu_id="${11}"
+ policy_server_ip="${12:-localhost}"
+ protocol="${13:-ws}"
+ 
++# Per-run action_type is supplied by eval.sh in additional_info, not the
++# template deploy.yml (whose action_type may be null).
++action_type=joint
++IFS=',' read -r -a overrides <<< "${additional_info}"
++for entry in "${overrides[@]}"; do
++    if [[ "${entry}" == action_type=* ]]; then
++        action_type="${entry#action_type=}"
++    fi
++done
++
+ source "$(conda info --base)/etc/profile.d/conda.sh"
+ conda deactivate || true
+ conda activate "${eval_env_conda_env}"
+@@ -29,6 +39,7 @@ python "${root_dir}/XPolicyLab/utils/debug_env_client.py" \
+     --bench_name "${bench_name}" \
+     --task_name "${task_name}" \
+     --env_cfg_type "${env_cfg_type}" \
++    --action_type "${action_type}" \
+     --policy_name "${policy_name}" \
+     --protocol "${protocol}" \
+     --host "${policy_server_ip}" \
